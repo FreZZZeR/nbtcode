@@ -765,19 +765,30 @@ def cmd_root_prepare(a) -> int:
 
 def _root_flash(a, cfg_data: bytes, label: str) -> int:
     from . import root, swdl
-    img = swdl.build_container(cfg_data, root.STARTER_PATH, root.STARTER_NAME)
-    btld = int(a.btld, 16)
+    swdl_profile = swdl.profile(a.platform)
+    img = swdl.build_profile_container(cfg_data, root.STARTER_PATH, root.STARTER_NAME,
+                                       swdl_profile)
+    btld = int(a.btld, 16) if a.btld else swdl_profile.btld
     tgt, _nm, is_live = swdl.container_target(img)
 
     if not a.commit:
         print("-- DRY RUN -- %s" % label)
+        print("profile   : %s (%s/%s)" % (swdl_profile.name, swdl_profile.cpu, swdl_profile.tag))
         print("container : %d bytes -> %s  [%s]" % (len(img), tgt, "LIVE-DIRECT" if is_live else "STAGING"))
+        print("metadata  : CPU=%s Tag=%s BTLD=%08X" % (swdl_profile.cpu, swdl_profile.tag, btld))
+        if swdl_profile is swdl.NBT_PROFILE:
+            print("  offline structural validation passed; NBT signature/RepositoryPath acceptance is unverified")
         print("  planned: enter bolo -> L3 auth -> SWDL transferData -> finalize -> reboot")
         print("  LIVE-DIRECT: writes starter.cfg in place; goes live next boot.")
         print("  A bad/wrong-version cfg fails the next boot — keep the stock for --revert.")
         print("  Run detached (nohup/setsid) so an SSH drop can't tear the write.")
         print("\nRe-run with --commit to flash.")
         return 0
+
+    if swdl_profile is swdl.NBT_PROFILE:
+        print("ERROR: HU_NBT commit is disabled until the original-NBT transport and signature path are verified offline", file=sys.stderr)
+        print("       use `root package --platform nbt` or this command without --commit to inspect the Intel/FIL container", file=sys.stderr)
+        return 2
 
     if not a.l3_key:
         print("ERROR: --commit needs --l3-key (your recovered L3 SecurityAccess key)", file=sys.stderr)
@@ -830,6 +841,26 @@ def cmd_root_enable(a) -> int:
 def cmd_root_revert(a) -> int:
     stock_data = Path(a.stock).read_bytes()
     return _root_flash(a, stock_data, "OPT_DEBUG revert (stock starter.cfg)")
+
+
+def cmd_root_package(a) -> int:
+    from . import root, swdl
+    cfg_data = Path(a.starter_cfg).read_bytes()
+    if not a.revert:
+        cfg_text = cfg_data.decode("latin-1")
+        if root.is_enabled(cfg_text) is False:
+            cfg_data = root.patch(cfg_text).encode("latin-1")
+    swdl_profile = swdl.profile(a.platform)
+    img = swdl.build_profile_container(cfg_data, root.STARTER_PATH, root.STARTER_NAME,
+                                       swdl_profile)
+    Path(a.out).write_bytes(img)
+    tgt, _nm, is_live = swdl.container_target(img)
+    print("offline SWDL package written: %s" % a.out)
+    print("  profile=%s CPU=%s Tag=%s bytes=%d target=%s %s" %
+          (swdl_profile.name, swdl_profile.cpu, swdl_profile.tag, len(img), tgt,
+           "LIVE-DIRECT metadata" if is_live else "staging metadata"))
+    print("  framing and payload equality validated; no signature or HU acceptance asserted")
+    return 0
 
 
 # ---- fw (firmware-file install over SSH; filesystem plane) ----------------------
@@ -1072,13 +1103,21 @@ def build_parser() -> argparse.ArgumentParser:
     g = rs.add_parser("enable", help="flash patched starter.cfg (dry-run unless --commit)")
     host_target(g); g.add_argument("--l3-key", help="recovered L3 key (required for --commit)")
     g.add_argument("--starter-cfg", required=True, help="stock starter.cfg (or pre-patched)")
-    g.add_argument("--btld", default="00001FFD"); g.add_argument("--reset-timeout", type=int, default=50)
+    g.add_argument("--platform", choices=("evo", "nbt"), default="evo", help="SWDL metadata profile")
+    g.add_argument("--btld", help="override profile BTLD (hex)"); g.add_argument("--reset-timeout", type=int, default=50)
     g.add_argument("--commit", action="store_true"); g.set_defaults(fn=cmd_root_enable)
     g = rs.add_parser("revert", help="flash stock starter.cfg to disable OPT_DEBUG")
     host_target(g); g.add_argument("--l3-key", help="recovered L3 key (required for --commit)")
     g.add_argument("--stock", required=True, help="the original stock starter.cfg")
-    g.add_argument("--btld", default="00001FFD"); g.add_argument("--reset-timeout", type=int, default=50)
+    g.add_argument("--platform", choices=("evo", "nbt"), default="evo", help="SWDL metadata profile")
+    g.add_argument("--btld", help="override profile BTLD (hex)"); g.add_argument("--reset-timeout", type=int, default=50)
     g.add_argument("--commit", action="store_true"); g.set_defaults(fn=cmd_root_revert)
+    g = rs.add_parser("package", help="build and validate a SWDL starter.cfg package offline")
+    g.add_argument("--platform", choices=("evo", "nbt"), default="evo", help="SWDL metadata profile")
+    g.add_argument("--starter-cfg", required=True, help="stock starter.cfg")
+    g.add_argument("-o", "--out", required=True, help="new SWDL container")
+    g.add_argument("--revert", action="store_true", help="package the stock file without STOP→RUN edit")
+    g.set_defaults(fn=cmd_root_package)
 
     # Firmware-file install over SSH (filesystem plane): `evocode fw <cmd>`. Needs the `ssh` extra.
     def ssh_opts(p):

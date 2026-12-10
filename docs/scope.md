@@ -13,7 +13,7 @@ specific to that platform.
 |---|---|---|---|
 | CIC | QNX | — | no |
 | NBT | QNX | ID4 | partial (same family; verify per unit) |
-| **NBT EVO** | **QNX** | **ID5 / ID6** | **yes — the target** |
+| **NBT EVO** | **QNX** | **ID5 / ID6** | **yes — live coding/flash** |
 | MGU (Media Graphics Unit) | **Linux** | **ID7 / ID8** (BMW OS 7/8) | **no — different platform** |
 
 ## Why ID7 / MGU is out of scope
@@ -22,6 +22,14 @@ ID7 is not a newer skin on the same computer — it is a different head unit (**
 **Linux**-based OS (BMW Operating System 7, later 8). Its coding model, its signing/trust scheme,
 its diagnostic services and its filesystem are all different from NBT EVO's QNX world. None of the
 primitives here transfer. Supporting MGU would be a separate project, not a catalog addition.
+
+## Original NBT status
+
+Original NBT / HU_NBT is a separate QNX target. This repository now has a constrained offline
+profile: it can patch a supplied version-matched `starter.cfg` and validate the original-NBT
+Intel/FIL SWDL container framing. It does not yet enable live HU_NBT flash; the original-NBT
+signature policy and diagnostic transport are still unresolved. Use `root package --platform nbt`
+for the offline artifact. Do not infer support from the EVO live path.
 
 ## What *does* transfer within NBT EVO
 

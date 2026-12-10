@@ -12,6 +12,7 @@ behavioural reference for the wire protocol; attribution in CREDITS.md).
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
 from typing import Callable, Optional
 
 from . import l3
@@ -78,6 +79,32 @@ def is_neg(r: bytes) -> bool:
 
 # ------------------------------------------------------------------------------- container format
 
+@dataclass(frozen=True)
+class SwdlProfile:
+    """Platform metadata only; it does not prove that a flash transport is supported."""
+
+    name: str
+    cpu: str
+    tag: str
+    btld: int
+    live_path: str
+
+
+EVO_PROFILE = SwdlProfile("NBT_EVO", "Omap", "FIL", 0x00001FFD,
+                          "/fs/sda0/opt/sys/etc/")
+NBT_PROFILE = SwdlProfile("HU_NBT", "Intel", "FIL", 0x00001275,
+                          "/fs/sda0/opt/sys/etc/")
+
+
+def profile(name: str) -> SwdlProfile:
+    """Return a known metadata profile; unknown profiles must not reach flashing."""
+    key = name.strip().lower()
+    if key in ("evo", "nbt_evo"):
+        return EVO_PROFILE
+    if key in ("nbt", "hu_nbt", "id3"):
+        return NBT_PROFILE
+    raise ValueError("unknown SWDL profile: %s" % name)
+
 def build_container(data: bytes, target_path: str, name: str,
                     tag: str = "FIL", cpu: str = "Omap") -> bytes:
     """Build a SWDL no-signature file-copy container from raw file bytes.
@@ -94,6 +121,47 @@ def build_container(data: bytes, target_path: str, name: str,
     return (_rec(0x01, 1, 1, b"\x01") +
             _rec(0x02, 2, 1, meta_b) +
             _rec(0x04, 2, 1, data))
+
+
+def build_profile_container(data: bytes, target_path: str, name: str,
+                            swdl_profile: SwdlProfile) -> bytes:
+    """Build and validate the minimal Intel/FIL or EVO file-copy container offline."""
+    img = build_container(data, target_path, name,
+                          tag=swdl_profile.tag, cpu=swdl_profile.cpu)
+    validate_container(img, swdl_profile, data=data, target_path=target_path, name=name)
+    return img
+
+
+def validate_container(img: bytes, swdl_profile: SwdlProfile, *, data: bytes,
+                       target_path: str, name: str) -> None:
+    """Validate exact framing/metadata before a caller can describe a package as ready.
+
+    This is deliberately an offline structural check. It does not validate BMW signatures,
+    RepositoryPath policy, UDS/HTTP acceptance, or the installed HU's active variant.
+    """
+    if img[:10] != bytes.fromhex("01010001000000010001"):
+        raise ValueError("unsupported SWDL container header")
+    pos, records = 10, []
+    while pos < len(img):
+        if len(img) - pos < 9:
+            raise ValueError("truncated SWDL record header")
+        marker = img[pos]
+        length = int.from_bytes(img[pos + 3:pos + 7], "little")
+        end = pos + 9 + length
+        if end > len(img) or marker not in (2, 4):
+            raise ValueError("invalid SWDL record at 0x%x" % pos)
+        records.append((marker, img[pos + 9:end]))
+        pos = end
+    if pos != len(img) or [kind for kind, _ in records] != [2, 4]:
+        raise ValueError("expected exactly metadata and file-data records")
+    fields = dict(part.split("=", 1) for part in records[0][1].decode("latin-1").rstrip(";").split(";")
+                  if "=" in part)
+    expected = {"TargetPath": target_path, "Name": name,
+                "Tag": swdl_profile.tag, "CPU": swdl_profile.cpu}
+    if fields != expected:
+        raise ValueError("SWDL metadata mismatch: %r != %r" % (fields, expected))
+    if records[1][1] != data:
+        raise ValueError("SWDL file-data record changed during build")
 
 
 def container_target(img: bytes) -> tuple[Optional[str], Optional[str], Optional[bool]]:

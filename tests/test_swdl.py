@@ -32,3 +32,21 @@ def test_container_data_preserved():
             return
         pos += 9 + length
     raise AssertionError("data record not found")
+
+
+def test_nbt_profile_build_is_intel_fil_and_validated():
+    data = b"starter config" * 4
+    img = swdl.build_profile_container(
+        data, "/fs/sda0/opt/sys/etc/", "starter.cfg", swdl.NBT_PROFILE)
+    assert b"CPU=Intel;" in img
+    assert b"Tag=FIL;" in img
+    assert swdl.container_target(img) == (
+        "/fs/sda0/opt/sys/etc/starter.cfg", "starter.cfg", True)
+
+
+def test_nbt_profile_rejects_omap_metadata():
+    img = swdl.build_container(b"x", "/fs/sda0/opt/sys/etc/", "starter.cfg")
+    import pytest
+    with pytest.raises(ValueError, match="metadata mismatch"):
+        swdl.validate_container(img, swdl.NBT_PROFILE, data=b"x",
+                                target_path="/fs/sda0/opt/sys/etc/", name="starter.cfg")
