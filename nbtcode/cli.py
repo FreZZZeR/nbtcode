@@ -1122,7 +1122,7 @@ def build_parser() -> argparse.ArgumentParser:
     # Root access (OPT_DEBUG): `nbtcode root <cmd>` group.
     rp = sub.add_parser("root", help="OPT_DEBUG root-access: status/prepare/enable/revert (see docs/root-access.md)")
     rs = rp.add_subparsers(dest="root_cmd", required=True)
-    g = rs.add_parser("status", help="probe whether dev ports (22/23/8000) are open")
+    g = rs.add_parser("status", help="probe whether dev ports (22/23/31/8000) are open")
     g.add_argument("--host", required=True); g.set_defaults(fn=cmd_root_status)
     g = rs.add_parser("prepare", help="patch starter.cfg offline: STOP→RUN (or --revert: RUN→STOP)")
     g.add_argument("--starter-cfg", required=True, help="stock starter.cfg from the unit")

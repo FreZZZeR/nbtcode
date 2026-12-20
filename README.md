@@ -21,11 +21,15 @@ a small, dependency-free Python library and CLI.
 ## Status
 
 Version 0.8.x, pure-stdlib core, on PyPI (`pip install nbtcode`; the `ssh` / `crypto` extras add
-paramiko / cryptography). Supports both **NBT EVO** (ARM, iDrive 5/6) and **NBT original** (Intel x86, iDrive 3/4) via `--platform evo|nbt`. What is proven vs. not:
+paramiko / cryptography). Coding is platform-agnostic — same HSFZ wire and `BMWSigVerify` signature
+on both units; `root` / SWDL / SWIP packaging selects the target with `--platform evo|nbt`. Validated
+on **NBT EVO** (ARM, iDrive 5/6); **NBT original** (Intel x86, iDrive 3/4) is newer and less proven on
+a real unit — see [docs/scope.md](docs/scope.md) and the per-feature status below:
 
-- **Coding (diagnostic plane) — proven on real data.** HSFZ transport, the `BMWSigVerify` signature, and
-  `read`/`decode`/`verify`/`sign`/`write`. The signer reproduces a real car's own NCD signature
-  **byte-for-byte** ([examples/a4a.md](examples/a4a.md)); `write` is **dry-run by default** and VIN-gated.
+- **Coding (diagnostic plane) — proven on real data (NBT EVO).** HSFZ transport, the `BMWSigVerify`
+  signature, and `read`/`decode`/`verify`/`sign`/`write`. The signer reproduces a real EVO car's own NCD
+  signature **byte-for-byte** ([examples/a4a.md](examples/a4a.md)); the same algorithm applies to NBT
+  original but has **not yet been reproduced on a real NBT-original car**. `write` is **dry-run by default** and VIN-gated.
   `recover-key` rebuilds your own NCD/L3 key from your own PSdZData (reproduces the reference key exactly);
   `build-catalog` decrypts your own `.caf` → a full coordinate skeleton (1469 for CAFD `00001EF6`;
   A4A/CarPlay verified), names being a community overlay. (`recover-key`/`build-catalog` need the `crypto`

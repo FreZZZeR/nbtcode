@@ -2,17 +2,19 @@
 
 > **Language:** English · [Русский](scope.ru.md)
 
-This library targets the **NBT EVO** head unit: the **QNX**-based iDrive computer used across
-BMW F- and early G-series, driving UI generations **ID4 / ID5 / ID6**. Everything here — the HSFZ
-transport, the UDS coding flow, the `BMWSigVerify` coding signature, the datagroup layout — is
-specific to that platform.
+This library primarily targets the **NBT EVO** head unit: the **QNX**-based iDrive computer used across
+BMW F- and early G-series, driving UI generations **ID5 / ID6**. Everything here — the HSFZ
+transport, the UDS coding flow, the `BMWSigVerify` coding signature, the datagroup layout — is QNX-family
+specific. The **NBT original** (HU_NBT, Intel x86, ID3 / ID4) is a sibling QNX target: the coding
+wire and signature are the same, so the coding plane carries over, but the live root/flash path is
+not yet validated on a real NBT-original unit (see **Original NBT status** below).
 
 ## The generation ladder
 
 | Head unit | OS | UI gen | This library |
 |---|---|---|---|
 | CIC | QNX | — | no |
-| NBT | QNX | ID4 | partial (same family; verify per unit) |
+| NBT (original) | QNX | ID3 / ID4 | partial — coding plane carries over; live flash offline-only, not yet on a real unit |
 | **NBT EVO** | **QNX** | **ID5 / ID6** | **yes — live coding/flash** |
 | MGU (Media Graphics Unit) | **Linux** | **ID7 / ID8** (BMW OS 7/8) | **no — different platform** |
 

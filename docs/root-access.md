@@ -108,7 +108,7 @@ unit's own flash.
 ## Usage
 
 ```bash
-nbtcode root status  --host 169.254.199.99                 # is OPT_DEBUG on? are 22/23/8000 open?
+nbtcode root status  --host 169.254.199.99                 # is OPT_DEBUG on? are 22/23/31/8000 open?
 nbtcode root prepare --starter-cfg stock.cfg -o patched.cfg # STOP→RUN edit + keep stock
 nbtcode root enable  --host 169.254.199.99 --l3-key l3.json --starter-cfg stock.cfg  # DRY RUN
 nbtcode root enable  --host 169.254.199.99 --l3-key l3.json --starter-cfg stock.cfg --commit

@@ -92,7 +92,7 @@ Intel/FIL framing не доказывает принятие неподписа�
 ## Использование
 
 ```bash
-nbtcode root status  --host 169.254.199.99                 # включён ли OPT_DEBUG? открыты ли 22/23/8000?
+nbtcode root status  --host 169.254.199.99                 # включён ли OPT_DEBUG? открыты ли 22/23/31/8000?
 nbtcode root prepare --starter-cfg stock.cfg -o patched.cfg # правка STOP→RUN + сохранить сток
 nbtcode root enable  --host 169.254.199.99 --l3-key l3.json --starter-cfg stock.cfg  # DRY RUN
 nbtcode root enable  --host 169.254.199.99 --l3-key l3.json --starter-cfg stock.cfg --commit

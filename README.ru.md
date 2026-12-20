@@ -22,11 +22,16 @@ ENET/HSFZ — маленькая Python-библиотека и CLI без за�
 
 ## Статус
 
-Версия 0.8.x, ядро на чистом stdlib, на PyPI (`pip install nbtcode`). Поддерживает **NBT EVO** (ARM, iDrive 5/6) и **NBT original** (Intel x86, iDrive 3/4) через `--platform evo|nbt`. Что доказано, а что нет:
+Версия 0.8.x, ядро на чистом stdlib, на PyPI (`pip install nbtcode`). Кодировка не зависит от платформы —
+один и тот же транспорт HSFZ и подпись `BMWSigVerify` на обоих устройствах; упаковка `root` / SWDL / SWIP
+выбирает целевое устройство через `--platform evo|nbt`. Проверено на **NBT EVO** (ARM, iDrive 5/6); **NBT
+original** (Intel x86, iDrive 3/4) новее и меньше проверен на живом юните — см. [docs/scope.md](docs/scope.ru.md)
+и постатейный статус ниже. Что доказано, а что нет:
 
-- **Кодировка (диагностическая плоскость) — доказана на реальных данных.** Транспорт HSFZ, подпись
+- **Кодировка (диагностическая плоскость) — доказана на реальных данных (NBT EVO).** Транспорт HSFZ, подпись
   `BMWSigVerify`, `read`/`decode`/`verify`/`sign`/`write`. Подписчик воспроизводит собственную подпись NCD
-  реальной машины **байт-в-байт** ([examples/a4a.md](examples/a4a.ru.md)); `write` — **по умолчанию
+  реальной EVO-машины **байт-в-байт** ([examples/a4a.md](examples/a4a.ru.md)); тот же алгоритм применим к NBT
+  original, но **ещё не воспроизведён на реальной NBT-original машине**. `write` — **по умолчанию
   dry-run**, с воротами по VIN. `recover-key` восстанавливает ваш ключ NCD/L3 из вашей же PSdZData (точно);
   `build-catalog` расшифровывает ваш `.caf` → полный скелет координат (1469 для CAFD `00001EF6`;
   A4A/CarPlay подтверждены), имена — слой сообщества. (`recover-key`/`build-catalog` — extra `crypto` + `openssl`.)
