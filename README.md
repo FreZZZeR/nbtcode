@@ -1,18 +1,18 @@
 # nbtcode
 
-> **Language:** English · [Русский](README.ru.md) — see [TRANSLATING.md](TRANSLATING.md) to add one.
+> **Language:** English · [Русский](https://github.com/FreZZZeR/nbtcode/blob/main/README.ru.md) — see [TRANSLATING.md](https://github.com/FreZZZeR/nbtcode/blob/main/TRANSLATING.md) to add one.
 
 Read, decode, sign and write the **coding** of BMW **NBT EVO** and **NBT original** head units over ENET/HSFZ —
 a small, dependency-free Python library and CLI.
 
 > 🤖 **Driven by an AI agent or a technical operator at the car — not a self-serve consumer app.**
 > Each command assumes someone who can read a UDS negative-response code, connect ENET and judge
-> whether a change behaved on the unit. Start at **[AGENTS.md](AGENTS.md)**: the operating model, the
+> whether a change behaved on the unit. Start at **[AGENTS.md](https://github.com/FreZZZeR/nbtcode/blob/main/AGENTS.md)**: the operating model, the
 > two access planes (why coding and FSC need **no SSH**), and the risk map.
 
 > **Scope: NBT EVO + NBT original (QNX)** — iDrive **ID3 / ID4 / ID5 / ID6**. This is **not** for MGU / **ID7+**
 > (BMW OS 7/8, Linux); that is a different head unit and a different platform. See
-> [docs/scope.md](docs/scope.md).
+> [docs/scope.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/scope.md).
 
 > ⚠️ **Writing coding can brick or degrade your head unit.** Reads are safe; writes are gated,
 > default to a dry run, and refuse unless the connected car's VIN matches the one you own. Always
@@ -24,11 +24,11 @@ Version 0.8.x, pure-stdlib core, on PyPI (`pip install nbtcode`; the `ssh` / `cr
 paramiko / cryptography). Coding is platform-agnostic — same HSFZ wire and `BMWSigVerify` signature
 on both units; `root` / SWDL / SWIP packaging selects the target with `--platform evo|nbt`. Validated
 on **NBT EVO** (ARM, iDrive 5/6); **NBT original** (Intel x86, iDrive 3/4) is newer and less proven on
-a real unit — see [docs/scope.md](docs/scope.md) and the per-feature status below:
+a real unit — see [docs/scope.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/scope.md) and the per-feature status below:
 
 - **Coding (diagnostic plane) — proven on real data (NBT EVO).** HSFZ transport, the `BMWSigVerify`
   signature, and `read`/`decode`/`verify`/`sign`/`write`. The signer reproduces a real EVO car's own NCD
-  signature **byte-for-byte** ([examples/a4a.md](examples/a4a.md)); the same algorithm applies to NBT
+  signature **byte-for-byte** ([examples/a4a.md](https://github.com/FreZZZeR/nbtcode/blob/main/examples/a4a.md)); the same algorithm applies to NBT
   original but has **not yet been reproduced on a real NBT-original car**. `write` is **dry-run by default** and VIN-gated.
   `recover-key` rebuilds your own NCD/L3 key from your own PSdZData (reproduces the reference key exactly);
   `build-catalog` decrypts your own `.caf` → a full coordinate skeleton (1469 for CAFD `00001EF6`;
@@ -44,7 +44,7 @@ a real unit — see [docs/scope.md](docs/scope.md) and the per-feature status be
 - **Firmware install (`fw …`, optional `[ssh]` extra) — choreography validated on a live QNX 6.5
   emulator.** A safe file swap over the dev SSH shell (backup → upload → **size-verify** → rename-over →
   restart). The command sequence runs on real QNX; the SSH file transport itself is **not yet validated on
-  a real unit**. See [docs/testing.md](docs/testing.md).
+  a real unit**. See [docs/testing.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/testing.md).
 - **Head restart (`reset`).** The VIN-gated command sends ECUReset `11 01`, reports the `51 01`
   acknowledgement, and checks whether the same diagnostic endpoint answers again with the expected VIN.
 
@@ -110,15 +110,15 @@ So a durable change is: edit the datagroups, recompute the `BMWSigVerify` signat
 RSA `e=3`, BMW's word-swapped big-number encoding, stored in datagroup `0x3010`), then write both
 through the authenticated UDS coding session (SecurityAccess L3, `2E` per datagroup with the
 signature last, `CheckCodingSignature`, CPS, reset). The maths is in
-[`nbtcode/coding.py`](nbtcode/coding.py); the wire flow in [docs/protocol.md](docs/protocol.md).
+[`nbtcode/coding.py`](https://github.com/FreZZZeR/nbtcode/blob/main/nbtcode/coding.py); the wire flow in [docs/protocol.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/protocol.md).
 
 ## Catalogs — how a raw coordinate becomes a readable parameter
 
 `0x3000,107,bit7` means nothing until a **catalog** says it is `A4A` on your CAFD. Catalogs are
 per-CAFD maps built from **your own** PSdZData with `nbtcode build-catalog` (see
-[catalogs/README.md](catalogs/README.md)). This keeps provenance clean and lets the community add
+[catalogs/README.md](https://github.com/FreZZZeR/nbtcode/blob/main/catalogs/README.md)). This keeps provenance clean and lets the community add
 units by contributing catalogs, not code — the same code serves every NBT EVO build. To add or name
-a parameter, follow **[catalogs/CONTRIBUTING.md](catalogs/CONTRIBUTING.md)** (for people and agents).
+a parameter, follow **[catalogs/CONTRIBUTING.md](https://github.com/FreZZZeR/nbtcode/blob/main/catalogs/CONTRIBUTING.md)** (for people and agents).
 
 ## FSC activations (owner-CA)
 
@@ -139,21 +139,21 @@ nbtcode fsc disable --host 169.254.199.99 --appno 0x0143          # dry-run; add
 
 `verify` / `parse` / `fingerprint` / `from-log` round it out. Installing the patched `NBTCarHU` is a
 firmware-replace step (brick-risk): back up the stock anchor (`--backup`) and keep it to revert, and
-rehearse the swap first in an emulator — see [docs/testing.md](docs/testing.md). nbtcode can do the
+rehearse the swap first in an emulator — see [docs/testing.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/testing.md). nbtcode can do the
 install itself over SSH — `nbtcode fw install` (optional `[ssh]` extra): backup + rename-over to a new
 inode, dry-run by default (`fw pull` fetches the live binary to patch, `fw revert` restores it).
-That step needs a root shell on the unit — see **[docs/root-access.md](docs/root-access.md)** for how
+That step needs a root shell on the unit — see **[docs/root-access.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/root-access.md)** for how
 root/SSH is enabled (OPT_DEBUG), why it's an ENET flash and not itself an SSH operation, and its risks.
 
 ## Custom startup animation
 
 Use `nbtcode startup install` to install a compatible AVI and PNG in the NBT EVO
 M slot and `nbtcode startup rollback` to restore both originals.
-[Startup animation recipe](docs/startup-animation.md)
+[Startup animation recipe](https://github.com/FreZZZeR/nbtcode/blob/main/docs/startup-animation.md)
 
 ## License & provenance
 
-Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Apache 2.0 was chosen over MIT
+Apache License 2.0 — see [LICENSE](https://github.com/FreZZZeR/nbtcode/blob/main/LICENSE) and [NOTICE](https://github.com/FreZZZeR/nbtcode/blob/main/NOTICE). Apache 2.0 was chosen over MIT
 for two protections it builds in, both in its **Section 3**:
 
 - **Automatic patent license — protects users.** Every contributor grants a perpetual, royalty-free
@@ -170,7 +170,7 @@ on top of the canonical license — open an issue to discuss rather than editing
 
 This is an independent re-implementation that vendors no third-party code — mostly clean-room, with
 one module (`swdl.py`) shaped by an existing flasher's observed wire behaviour; see
-[CREDITS.md](CREDITS.md).
+[CREDITS.md](https://github.com/FreZZZeR/nbtcode/blob/main/CREDITS.md).
 
 ## Development guardrail
 

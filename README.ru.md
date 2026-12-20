@@ -1,6 +1,6 @@
 # nbtcode
 
-> **Язык:** [English](README.md) · Русский — как добавить язык, см. [TRANSLATING.md](TRANSLATING.md).
+> **Язык:** [English](https://github.com/FreZZZeR/nbtcode/blob/main/README.md) · Русский — как добавить язык, см. [TRANSLATING.md](https://github.com/FreZZZeR/nbtcode/blob/main/TRANSLATING.md).
 
 Чтение, декодирование, подпись и запись **кодировки** головных устройств BMW **NBT EVO** и **NBT original** по
 ENET/HSFZ — маленькая Python-библиотека и CLI без зависимостей.
@@ -8,12 +8,12 @@ ENET/HSFZ — маленькая Python-библиотека и CLI без за�
 > 🤖 **Управляется ИИ-агентом или техническим оператором у машины — это не самообслуживаемое
 > потребительское приложение.** Каждая команда предполагает того, кто умеет прочитать UDS
 > negative-response, подключить ENET и оценить, как изменение повело себя на устройстве. Начните с
-> **[AGENTS.md](AGENTS.ru.md)**: модель работы, две плоскости доступа (почему кодировке и FSC **не
+> **[AGENTS.md](https://github.com/FreZZZeR/nbtcode/blob/main/AGENTS.ru.md)**: модель работы, две плоскости доступа (почему кодировке и FSC **не
 > нужен SSH**) и карта рисков.
 
 > **Область: NBT EVO + NBT original (QNX)** — iDrive **ID3 / ID4 / ID5 / ID6**. Это **не** для MGU / **ID7+**
 > (BMW OS 7/8, Linux); это другое головное устройство и другая платформа. См.
-> [docs/scope.md](docs/scope.ru.md).
+> [docs/scope.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/scope.ru.md).
 
 > ⚠️ **Запись кодировки может «окирпичить» или ухудшить работу головного устройства.** Чтение
 > безопасно; запись защищена воротами, по умолчанию идёт «вхолостую» (dry-run) и отказывается
@@ -25,12 +25,12 @@ ENET/HSFZ — маленькая Python-библиотека и CLI без за�
 Версия 0.8.x, ядро на чистом stdlib, на PyPI (`pip install nbtcode`). Кодировка не зависит от платформы —
 один и тот же транспорт HSFZ и подпись `BMWSigVerify` на обоих устройствах; упаковка `root` / SWDL / SWIP
 выбирает целевое устройство через `--platform evo|nbt`. Проверено на **NBT EVO** (ARM, iDrive 5/6); **NBT
-original** (Intel x86, iDrive 3/4) новее и меньше проверен на живом юните — см. [docs/scope.md](docs/scope.ru.md)
+original** (Intel x86, iDrive 3/4) новее и меньше проверен на живом юните — см. [docs/scope.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/scope.ru.md)
 и постатейный статус ниже. Что доказано, а что нет:
 
 - **Кодировка (диагностическая плоскость) — доказана на реальных данных (NBT EVO).** Транспорт HSFZ, подпись
   `BMWSigVerify`, `read`/`decode`/`verify`/`sign`/`write`. Подписчик воспроизводит собственную подпись NCD
-  реальной EVO-машины **байт-в-байт** ([examples/a4a.md](examples/a4a.ru.md)); тот же алгоритм применим к NBT
+  реальной EVO-машины **байт-в-байт** ([examples/a4a.md](https://github.com/FreZZZeR/nbtcode/blob/main/examples/a4a.ru.md)); тот же алгоритм применим к NBT
   original, но **ещё не воспроизведён на реальной NBT-original машине**. `write` — **по умолчанию
   dry-run**, с воротами по VIN. `recover-key` восстанавливает ваш ключ NCD/L3 из вашей же PSdZData (точно);
   `build-catalog` расшифровывает ваш `.caf` → полный скелет координат (1469 для CAFD `00001EF6`;
@@ -45,7 +45,7 @@ original** (Intel x86, iDrive 3/4) новее и меньше проверен �
 - **Установка прошивки (`fw …`, опциональный extra `[ssh]`) — хореография проверена на живом эмуляторе
   QNX 6.5.** Безопасная замена файла по dev-SSH (бэкап → upload → **сверка размера** → rename-over →
   рестарт). Последовательность команд идёт на живом QNX; сам SSH-транспорт **ещё не проверен на реальной
-  машине**. См. [docs/testing.md](docs/testing.ru.md).
+  машине**. См. [docs/testing.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/testing.ru.md).
 
 ## Установка
 
@@ -107,16 +107,16 @@ NBT EVO заново проверяет криптографическую по�
 RSA `e=3`, фирменная BMW кодировка big-number с перестановкой слов, хранится в датагруппе `0x3010`),
 затем записать обе через аутентифицированную UDS-сессию кодировки (SecurityAccess L3, `2E` по каждой
 датагруппе, подпись последней, `CheckCodingSignature`, CPS, сброс). Математика — в
-[`nbtcode/coding.py`](nbtcode/coding.py); проводной поток — в [docs/protocol.md](docs/protocol.ru.md).
+[`nbtcode/coding.py`](https://github.com/FreZZZeR/nbtcode/blob/main/nbtcode/coding.py); проводной поток — в [docs/protocol.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/protocol.ru.md).
 
 ## Каталоги — как сырая координата становится читаемым параметром
 
 `0x3000,107,bit7` не значит ничего, пока **каталог** не скажет, что это `A4A` на вашей CAFD. Каталоги —
 это карты по CAFD, собранные из **вашей собственной** PSdZData через `nbtcode build-catalog` (см.
-[catalogs/README.md](catalogs/README.ru.md)). Это держит провенанс чистым и позволяет сообществу
+[catalogs/README.md](https://github.com/FreZZZeR/nbtcode/blob/main/catalogs/README.ru.md)). Это держит провенанс чистым и позволяет сообществу
 добавлять устройства вкладом каталогов, а не кода — один и тот же код обслуживает любую сборку NBT
 EVO. Чтобы добавить или назвать параметр, следуйте
-**[catalogs/CONTRIBUTING.md](catalogs/CONTRIBUTING.ru.md)** (для людей и агентов).
+**[catalogs/CONTRIBUTING.md](https://github.com/FreZZZeR/nbtcode/blob/main/catalogs/CONTRIBUTING.ru.md)** (для людей и агентов).
 
 ## Активации FSC (owner-CA)
 
@@ -137,21 +137,21 @@ nbtcode fsc disable --host 169.254.199.99 --appno 0x0143          # dry-run; д�
 
 `verify` / `parse` / `fingerprint` / `from-log` дополняют картину. Установка пропатченного `NBTCarHU` —
 шаг замены прошивки (риск «кирпича»): сохраните сток-якорь (`--backup`), держите его для отката и
-сначала отрепетируйте своп в эмуляторе — см. [docs/testing.md](docs/testing.ru.md). nbtcode умеет и сам
+сначала отрепетируйте своп в эмуляторе — см. [docs/testing.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/testing.ru.md). nbtcode умеет и сам
 установить файл по SSH — `nbtcode fw install` (опциональный extra `[ssh]`): бэкап + rename-over новым
 inode, dry-run по умолчанию (`fw pull` снимет живой бинарь для патча, `fw revert` вернёт стоковый).
-Этот шаг требует root-шелла на устройстве — см. **[docs/root-access.md](docs/root-access.ru.md)**: как
+Этот шаг требует root-шелла на устройстве — см. **[docs/root-access.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/root-access.ru.md)**: как
 включается root/SSH (OPT_DEBUG), почему это ENET-флеш, а не SSH-операция сама по себе, и его риски.
 
 ## Кастомная заставка запуска
 
 Команда `nbtcode startup install` устанавливает AVI и PNG в слот M на NBT EVO,
 а `nbtcode startup rollback` восстанавливает оба оригинала.
-[Рецепт заставки запуска](docs/startup-animation.ru.md)
+[Рецепт заставки запуска](https://github.com/FreZZZeR/nbtcode/blob/main/docs/startup-animation.ru.md)
 
 ## Лицензия и провенанс
 
-Apache License 2.0 — см. [LICENSE](LICENSE) и [NOTICE](NOTICE). Apache 2.0 выбрана вместо MIT ради
+Apache License 2.0 — см. [LICENSE](https://github.com/FreZZZeR/nbtcode/blob/main/LICENSE) и [NOTICE](https://github.com/FreZZZeR/nbtcode/blob/main/NOTICE). Apache 2.0 выбрана вместо MIT ради
 двух встроенных защит, обе в её **Разделе 3**:
 
 - **Автоматическая патентная лицензия — защищает пользователей.** Каждый контрибьютор даёт вечную,
@@ -167,4 +167,4 @@ Apache License 2.0 — см. [LICENSE](LICENSE) и [NOTICE](NOTICE). Apache 2.0 
 надстройкой над канонической лицензией — обсуждайте в issue, а не правкой `LICENSE`.
 
 Это независимая реализация, не вендорящая стороннего кода — в основном clean-room, с одним модулем
-(`swdl.py`), повторяющим наблюдаемое проводное поведение существующего флешера; см. [CREDITS.md](CREDITS.md).
+(`swdl.py`), повторяющим наблюдаемое проводное поведение существующего флешера; см. [CREDITS.md](https://github.com/FreZZZeR/nbtcode/blob/main/CREDITS.md).
