@@ -4,7 +4,7 @@
 
 guard_check_identity
 
-_tmp=$(mktemp -d "${TMPDIR:-/tmp}/evocode-pre-push.XXXXXXXX") || _guard_die "cannot create push snapshot"
+_tmp=$(mktemp -d "${TMPDIR:-/tmp}/nbtcode-pre-push.XXXXXXXX") || _guard_die "cannot create push snapshot"
 trap 'rm -rf "$_tmp"' 0
 trap 'exit 1' HUP INT TERM
 : > "$_tmp/commits"
