@@ -53,9 +53,9 @@ ffmpeg -hide_banner -i "$media/$avi" -map 0:v:0 -c:v copy \
 контейнера может немного отличаться.
 [Документация FFmpeg](https://ffmpeg.org/ffmpeg-codecs.html#libx264_002c-libx264rgb)
 
-## Установка через evocode
+## Установка через nbtcode
 
-Используйте evocode с дополнением `ssh` на macOS или Linux. Команда проверяет,
+Используйте nbtcode с дополнением `ssh` на macOS или Linux. Команда проверяет,
 что блок уже закодирован для экрана 1280×480 и режима `Animation + M`.
 В `NBT_DEV_HOST` укажите SSH-адрес блока, а в `NBT_DIAG_HOST` — HSFZ-адрес
 на той же машине. Установите `NBTEVO_OWN_VIN` в VIN вашей машины. Сохраните
@@ -65,18 +65,18 @@ ffmpeg -hide_banner -i "$media/$avi" -map 0:v:0 -c:v copy \
 
 ```bash
 state="$HOME/nbt-backups/startup-001"
-evocode startup install --host "$NBT_DEV_HOST" --diag-host "$NBT_DIAG_HOST" \
+nbtcode startup install --host "$NBT_DEV_HOST" --diag-host "$NBT_DIAG_HOST" \
   --avi "$media/$avi" --png "$media/$png" --state-dir "$state"
 ```
 
 По умолчанию dry-run проверяет файлы локально. Добавьте `--commit`, чтобы
 сохранить оба оригинала, сверить оба временных файла на блоке и заменить
 заставку. Сохраните весь каталог операции. При сбое после замены файла
-evocode пытается вернуть оба оригинала. Для ручного отката выполните
+nbtcode пытается вернуть оба оригинала. Для ручного отката выполните
 команду ниже с тем же каталогом, затем добавьте `--commit`.
 
 ```bash
-evocode startup rollback --host "$NBT_DEV_HOST" --diag-host "$NBT_DIAG_HOST" \
+nbtcode startup rollback --host "$NBT_DEV_HOST" --diag-host "$NBT_DIAG_HOST" \
   --state-dir "$state"
 ```
 
@@ -94,13 +94,13 @@ iDrive продолжает работать. Проверьте заставк�
 с правами root и проверенный ключ блока в `known_hosts`.
 [Руководство оператора](../AGENTS.ru.md) · [Документация по SSH](root-access.ru.md)
 
-Из корня репозитория декодируйте текущий NCD, сохранённый через `evocode read`.
+Из корня репозитория декодируйте текущий NCD, сохранённый через `nbtcode read`.
 Для этого рецепта ожидаются значения `Animation` (2) и `M logo` (1).
 Если выбран другой слот, сначала используйте [процедуру кодирования](../README.ru.md#быстрый-старт)
 для подходящего CAFD или найдите файлы текущего слота.
 
 ```bash
-evocode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.full.json \
+nbtcode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.full.json \
   --only STARTUP_TYPE STARTUP_EMBLEM
 ```
 
@@ -147,8 +147,8 @@ printf '%s\n' "$backup"
 install_pair() (
   set -euo pipefail
   payload=$1
-  transfer=/tmp/evocode-startup
-  suffix=.evocode-new-$$
+  transfer=/tmp/nbtcode-startup
+  suffix=.nbtcode-new-$$
   remount=0
 
   test -s "$payload/$avi" && test -s "$payload/$png" || exit 1
@@ -194,7 +194,7 @@ install_pair "$media"
 проверьте доступ по SSH и состояние раздела. Если прерванная установка оставила
 раздел доступным для записи, перед повтором выполните
 `hu 'mount -u -o ro /fs/sda0'`. После обрыва связи на узле
-OMAP может остаться каталог `/tmp/evocode-startup`. Удаляйте его только после
+OMAP может остаться каталог `/tmp/nbtcode-startup`. Удаляйте его только после
 того, как убедитесь, что он остался от прерванной установки и установщик
 уже остановился. Восстановите оба сохранённых файла той же функцией Bash.
 
@@ -207,6 +207,6 @@ install_pair "$backup"
 На проверенной прошивке заставка работала без отдельной подписи медиафайлов.
 Изменения кодировки подписываются обычным способом.
 
-Универсальная команда `evocode fw install` заменяет по одному файлу за вызов
+Универсальная команда `nbtcode fw install` заменяет по одному файлу за вызов
 на узле, куда попадает SSH. Этот рецепт устанавливает AVI и PNG вместе
 на узле OMAP.

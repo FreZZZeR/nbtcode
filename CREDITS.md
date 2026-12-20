@@ -27,7 +27,7 @@ Acknowledgements:
 - **SWDL flash choreography** (`swdl.py`): the wire-protocol sequence (bootloader entry, transfer-data
   windowing, prog-mode teardown) is adapted from the behaviour observed in
   `nbt-evo-ssh-unlocker/nbt_optdebug_flash.py` — a standalone OPT_DEBUG flasher published without a
-  LICENSE file. The implementation here is rewritten to use evocode's own `hsfz`/`uds`/`l3` primitives
+  LICENSE file. The implementation here is rewritten to use nbtcode's own `hsfz`/`uds`/`l3` primitives
   and does not inline keys or version-specific blobs.
 
 Reference data (the per-CAFD bit **catalogs**) is **not** shipped pre-derived from anyone else's

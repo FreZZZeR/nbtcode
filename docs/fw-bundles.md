@@ -1,6 +1,6 @@
 # Recoverable file bundles
 
-`evocode.fw_bundle` adds a Python API for replacing a set of files using the existing
+`nbtcode.fw_bundle` adds a Python API for replacing a set of files using the existing
 `fw.run/get/put` SSH transport. The single-file CLI commands are unchanged. This API
 does not add firmware-specific targets, service restarts, remounts or a release.
 

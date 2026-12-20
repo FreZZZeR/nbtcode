@@ -42,7 +42,7 @@ One JSON file per CAFD, `cafd_<id>.json`:
 
 | field | meaning |
 |---|---|
-| `cafd` | the CAFD id this catalog is for (from `evocode identify`) |
+| `cafd` | the CAFD id this catalog is for (from `nbtcode identify`) |
 | `version` | the CAFD version the coordinates were derived from (a different version may differ) |
 | `name` | the parameter name you are adding (the community layer) |
 | `datagroup` | hex datagroup, e.g. `"0x3000"` — from the skeleton |
@@ -52,27 +52,27 @@ One JSON file per CAFD, `cafd_<id>.json`:
 | `values` | maps the decoded integer → label (optional; a bare coordinate still decodes to a number) |
 | `default` | the CAFD default value (from the skeleton) — optional |
 
-`datagroup`/`byte`/`mask`/`shift` address exactly what `evocode sign --set DG,OFF,VAL,MASK,SHIFT`
+`datagroup`/`byte`/`mask`/`shift` address exactly what `nbtcode sign --set DG,OFF,VAL,MASK,SHIFT`
 writes, so an entry is correct iff `decode` reads back what `sign` would set.
 
 ## Procedure (person)
 
 ```bash
 # 1. Build the skeleton for YOUR CAFD from YOUR PSdZData (coordinates, masks, defaults; names blank).
-pip install 'evocode[crypto]'   # needs openssl too
-evocode build-catalog --caf /path/psdzdata/swe/cafd/cafd_00001ef6.caf.006_031_014 \
+pip install 'nbtcode[crypto]'   # needs openssl too
+nbtcode build-catalog --caf /path/psdzdata/swe/cafd/cafd_00001ef6.caf.006_031_014 \
                       --psdzdata /path/psdzdata -o skeleton_00001EF6.json
 
 # 2. Find the coordinate you want to name. Options, best first:
 #    - a firmware token / known list gives you datagroup+byte+mask for the option by name;
 #    - or experiment: pick a candidate, set it, observe the car, revert (see AGENTS.md §4).
-evocode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.json   # what's already named
+nbtcode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.json   # what's already named
 
 # 3. Add the entry to catalogs/cafd_00001EF6.json (copy a coordinate from the skeleton, add name+values).
 
 # 4. Validate it loads and decodes a real backup to the value you expect.
-python -c "from evocode import catalog; catalog.load('catalogs/cafd_00001EF6.json'); print('ok')"
-evocode decode --ncd backup.ncd --catalog catalogs/cafd_00001EF6.json --only YOUR_PARAM
+python -c "from nbtcode import catalog; catalog.load('catalogs/cafd_00001EF6.json'); print('ok')"
+nbtcode decode --ncd backup.ncd --catalog catalogs/cafd_00001EF6.json --only YOUR_PARAM
 
 # 5. Record provenance (CAFD id+version, how you learned the name) and open a PR.
 ```
@@ -107,10 +107,10 @@ Android Auto's coding bit on CAFD `00001EF6`: datagroup `0x3000`, byte `107`, bi
 Check it against a backup that has A4A on:
 
 ```bash
-evocode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.json --only A4A
+nbtcode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.json --only A4A
 # -> A4A = 1 (aktiv)
 ```
 
-To flip it, the *same* coordinate drives the signer: `evocode sign backup.ncd out.ncd --key key.json
+To flip it, the *same* coordinate drives the signer: `nbtcode sign backup.ncd out.ncd --key key.json
 --set 0x3000,107,1,0x80,7`. If `decode` and `sign` agree on the coordinate, the entry is right.
 See [../examples/a4a.md](../examples/a4a.md) for the full worked flow.

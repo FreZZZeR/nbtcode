@@ -29,7 +29,7 @@ need SSH; only pushing *files* onto the unit's partitions does — and OPT_DEBUG
 
 ```bash
 python - <<'PY'
-from evocode.cli import main
+from nbtcode.cli import main
 raise SystemExit(main(["root", "package", "--platform", "nbt",
                        "--starter-cfg", "starter.cfg.0x10ee",
                        "-o", "nbt-opt-debug.swdl"]))
@@ -43,7 +43,7 @@ inspection; `--commit` exits before opening HSFZ until the NBT transport/signatu
 
 ## Why it does not need SSH to begin with
 
-Enabling OPT_DEBUG is a **flash over the diagnostic channel**, identical in shape to what evocode
+Enabling OPT_DEBUG is a **flash over the diagnostic channel**, identical in shape to what nbtcode
 already does:
 
 ```
@@ -59,12 +59,12 @@ RepositoryPath guard and observed constructors select HIGH signature policy. The
 key and the SWDL payload signature are separate mechanisms.
 
 For EVO, the existing L3 SecurityAccess is the same seed/key flow as a coding write; the key is the
-operator's **own** car key, which evocode recovers (`recover-key`, kind `l3`). Original-NBT has not
+operator's **own** car key, which nbtcode recovers (`recover-key`, kind `l3`). Original-NBT has not
 yet been shown to accept the same no-signature file-copy through this UDS sequence.
 
-## What it builds on (all present in evocode)
+## What it builds on (all present in nbtcode)
 
-| Needed | Status in evocode |
+| Needed | Status in nbtcode |
 |---|---|
 | HSFZ transport, discovery | ✅ `hsfz.py` |
 | UDS session / SecurityAccess / routines | ✅ `uds.py` |
@@ -108,15 +108,15 @@ unit's own flash.
 ## Usage
 
 ```bash
-evocode root status  --host 169.254.199.99                 # is OPT_DEBUG on? are 22/23/8000 open?
-evocode root prepare --starter-cfg stock.cfg -o patched.cfg # STOP→RUN edit + keep stock
-evocode root enable  --host 169.254.199.99 --l3-key l3.json --starter-cfg stock.cfg  # DRY RUN
-evocode root enable  --host 169.254.199.99 --l3-key l3.json --starter-cfg stock.cfg --commit
-evocode root revert  --host 169.254.199.99 --l3-key l3.json --stock stock.cfg   # re-flash stock cfg
+nbtcode root status  --host 169.254.199.99                 # is OPT_DEBUG on? are 22/23/8000 open?
+nbtcode root prepare --starter-cfg stock.cfg -o patched.cfg # STOP→RUN edit + keep stock
+nbtcode root enable  --host 169.254.199.99 --l3-key l3.json --starter-cfg stock.cfg  # DRY RUN
+nbtcode root enable  --host 169.254.199.99 --l3-key l3.json --starter-cfg stock.cfg --commit
+nbtcode root revert  --host 169.254.199.99 --l3-key l3.json --stock stock.cfg   # re-flash stock cfg
 ```
 
-`evocode/swdl.py` handles the existing EVO flash choreography and the offline Intel/FIL package validation.
-`evocode/root.py` handles the `starter.cfg` `STOP↔RUN` edit and container building.
+`nbtcode/swdl.py` handles the existing EVO flash choreography and the offline Intel/FIL package validation.
+`nbtcode/root.py` handles the `starter.cfg` `STOP↔RUN` edit and container building.
 `root enable/revert` reuse `hsfz`/`uds`/`l3`/`consent`.
 
 ## Status

@@ -10,7 +10,7 @@ EVO; a new car is supported by adding a catalog, not by changing code.
 
 ## Provenance
 
-Catalogs are derived from **your own** PSdZData with `evocode build-catalog`. The project
+Catalogs are derived from **your own** PSdZData with `nbtcode build-catalog`. The project
 ships no catalog pre-derived from anyone else's data — this keeps the data's provenance as clean as
 the code's (see [../CREDITS.md](../CREDITS.md)). If you contribute a catalog, generate it from your
 own licensed reference files and say which CAFD id and version it came from.
@@ -36,14 +36,14 @@ One JSON file per CAFD, `cafd_<id>.json`:
 }
 ```
 
-- `datagroup`/`byte`/`mask`/`shift` address exactly what `evocode sign --set` edits.
+- `datagroup`/`byte`/`mask`/`shift` address exactly what `nbtcode sign --set` edits.
 - `values` maps the decoded integer to a label.
-- A reader (`evocode decode`) applies a catalog to a read NCD to print current values; the
+- A reader (`nbtcode decode`) applies a catalog to a read NCD to print current values; the
   signer already accepts the same coordinates directly.
 
 ## Status
 
-`decode` and `build-catalog` are implemented. `evocode build-catalog --caf <your .caf> …` decrypts
+`decode` and `build-catalog` are implemented. `nbtcode build-catalog --caf <your .caf> …` decrypts
 your own CAFD (CMS + gzip, using your keystore's Codier-Encrypt key) and writes a **full skeleton** —
 every coordinate, mask and default (1469 for CAFD `00001EF6`). Parameter **names** are what you add
 on top: BMW ships the CAFD with names stripped, so they come from firmware tokens / community

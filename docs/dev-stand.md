@@ -3,10 +3,10 @@
 > **Language:** English · [Русский](dev-stand.ru.md)
 
 A **dev stand** runs an NBT EVO head unit's own software under emulation, so you can test changes to
-evocode, write new tooling for it, or develop user programs against the real QNX/HMI — without a car. It
+nbtcode, write new tooling for it, or develop user programs against the real QNX/HMI — without a car. It
 uses [IDEmu](https://github.com/herrbimmer/IDEmu) (QEMU-based; License: PolyForm Noncommercial — personal /
 research use). Upstream covers CIC and iDrive 5–8; this page concerns NBT EVO / iDrive 5/6 on macOS,
-with a Linux/WSL path below. The stand is a developer convenience, not part of evocode.
+with a Linux/WSL path below. The stand is a developer convenience, not part of nbtcode.
 
 Checked against upstream `main` [`d03ecd84f363`](https://github.com/herrbimmer/IDEmu/tree/d03ecd84f363)
 on 2026-11-21: [Linux/WSL](https://github.com/herrbimmer/IDEmu/blob/d03ecd84f363/docs/LINUX.md) and a
@@ -29,7 +29,7 @@ about *standing one up* and what it can develop.
 | HMI plugins, the coding / FDL editor, QNX-layer programs (SSH / FS / services / perms / slog) | `fw`'s file **transport** — the console bridge drops exec stdin (see §4) |
 | The UI side of aftermarket plugins, virtual CAN/GPS and cluster/HUD, host-rendered map surface | Radio/media/audio, USB, BMW navigation/route guidance, real vehicle networks, live AA / CarPlay |
 
-evocode's **crypto and parsing** (`sign`/`verify`/`mint`/`recover-key`/`build-catalog`/`find-blobb`/
+nbtcode's **crypto and parsing** (`sign`/`verify`/`mint`/`recover-key`/`build-catalog`/`find-blobb`/
 `patch-blobb`, SREC, catalogs) need **no stand** — they are offline and covered by `pytest`. A stand is for
 the on-unit filesystem / HMI / QNX slice.
 
@@ -170,12 +170,12 @@ means for tooling you write against it:
   in this revision despite the bridge/help text suggesting them. Use the SSH config above for a shell.
 - It **does not pipe exec stdin** — `ssh idemu 'cat > f'` writes **0 bytes** (confirmed with both the
   system client and paramiko). Upload tricks that work against a real sshd won't work here. (That is why
-  `evocode fw` validates only its *choreography* on a stand; its upload is size-verified and aborts on a
+  `nbtcode fw` validates only its *choreography* on a stand; its upload is size-verified and aborts on a
   mismatch, so the bridge limit can't produce a bad install.)
 - Our 2026-11-11 guest was minimal — no `/tmp`, `tr` or `head`; recheck the exact firmware's utilities.
 - The **diagnostic HSFZ endpoint (6801) is not exposed** — the diagnostic plane isn't reachable from a stand.
 
-## 5. Using the stand to develop evocode
+## 5. Using the stand to develop nbtcode
 
 - **Crypto / coding / FSC / catalog logic** → `pytest`, offline; no stand needed.
 - **`fw` changes** → exercise the choreography against the bridge with `fw --modern`; confirm the transport

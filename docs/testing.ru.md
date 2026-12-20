@@ -2,13 +2,13 @@
 
 > **Язык:** [English](testing.md) · Русский
 
-Часть изменений evocode можно отрепетировать в эмуляторе до того, как трогать живую голову.
+Часть изменений nbtcode можно отрепетировать в эмуляторе до того, как трогать живую голову.
 [IDEmu](https://github.com/herrbimmer/IDEmu) запускает родной софт BMW под QEMU из вашей собственной
 PSdZData/SWFL. Upstream охватывает CIC и iDrive 5–8; для NBT EVO / iDrive 5/6 есть macOS и Linux/WSL,
 живой HMI, SSH, редактор кодировок, виртуальные CAN/GPS и cluster/HUD.
 (Лицензия: PolyForm Noncommercial.)
 
-В evocode он полезен для репетиции **свопа blobB-якоря** (`evocode fsc patch-blobb`) и хореографии
+В nbtcode он полезен для репетиции **свопа blobB-якоря** (`nbtcode fsc patch-blobb`) и хореографии
 установки `fw`, а также как стенд разработки HMI/плагинов. Успех в эмуляторе уменьшает неопределённость
 для этой пары софт/профиль, но не доказывает безопасность изменения на реальном железе.
 
@@ -50,10 +50,10 @@ Linux/WSL и восстановление snapshot локально не пов�
 1. **Baseline (сток).** Соберите version-matched окружение из своей SWFL, сделайте cold-boot и снимите
    по SSH: `uname -a`, размер `NBTCarHU`, `pidin a | grep -i carhu` (какие процессы подняты) и до какой
    стадии дошла загрузка. Это отделяет «патч сломал» от «эмулятор так себя ведёт на моей версии».
-2. **Соберите пропатченный бинарь** в evocode (length-preserving — меняются только 128 байт blobB):
+2. **Соберите пропатченный бинарь** в nbtcode (length-preserving — меняются только 128 байт blobB):
    ```bash
-   evocode fsc find-blobb NBTCarHU.stock      # офсет + fp текущего якоря (per-build — не хардкодить)
-   evocode fsc patch-blobb NBTCarHU.stock --key owner.json --backup stock_blobB.bin -o NBTCarHU.patched
+   nbtcode fsc find-blobb NBTCarHU.stock      # офсет + fp текущего якоря (per-build — не хардкодить)
+   nbtcode fsc patch-blobb NBTCarHU.stock --key owner.json --backup stock_blobB.bin -o NBTCarHU.patched
    ```
 3. **Внедрите в образ.** Остановите эмулятор и используйте одноразовый образ (сброс — пересборка из SWFL).
    Патч length-preserving, значит стоковые 128 байт якоря лежат в корневом образе
@@ -62,7 +62,7 @@ Linux/WSL и восстановление snapshot локально не пов�
    ```python
    img = bytearray(open(".../sda.img", "rb").read())
    old = open("stock_blobB.bin", "rb").read()        # из --backup выше
-   new = open("owner_blobB.bin", "rb").read()        # ваш якорь (evocode fsc keygen --blobb)
+   new = open("owner_blobB.bin", "rb").read()        # ваш якорь (nbtcode fsc keygen --blobb)
    i = img.find(old)
    assert i >= 0 and img.find(old, i + 1) == -1, "якорь не найден / не уникален в образе"
    img[i:i + 128] = new
@@ -79,7 +79,7 @@ Linux/WSL и восстановление snapshot локально не пов�
 | SSH в гост | отвечает; `uname` = QNX OMAP5 | нет сессии |
 | Процесс `NBTCarHU` | есть в `pidin a`, не в цикле падений | отсутствует / crash-loop |
 | Размер бинаря | не изменился (патч length-preserving) | изменился |
-| Якорь в образе | fp вашего якоря (`evocode fsc fingerprint`) | стоковый / чужой fp |
+| Якорь в образе | fp вашего якоря (`nbtcode fsc fingerprint`) | стоковый / чужой fp |
 
 **PASS** требует, чтобы пропатченный `NBTCarHU` работал в этом окружении как минимум не хуже стока.
 Если baseline его не запускает, отметьте проверку как **не выполненную**. Это не доказательство
@@ -94,11 +94,11 @@ Linux/WSL и восстановление snapshot локально не пов�
 
 ## Заметки
 
-- Офсет blobB ищите через `evocode fsc find-blobb` — никогда не хардкодить; он разный по сборкам.
+- Офсет blobB ищите через `nbtcode fsc find-blobb` — никогда не хардкодить; он разный по сборкам.
 - Эмуляция одноядерная (TCG) и медленная; дайте загрузке идти в фоне, не поллите.
 - Как поднять стенд (сборка IDEmu, своя version-matched SWFL + точное совпадение профиля шима, create/build/run, повадки
   консольного моста и что на каком стенде можно разрабатывать) — в [dev-stand.md](dev-stand.ru.md).
 - Консольный **мост** IDEmu даёт шелл, но **не** прокидывает exec-stdin (проверено: `cat`-over-exec пишет
-  0 байт), поэтому передачу файла `evocode fw` на нём не проверить — только хореографию (remount / бэкап /
+  0 байт), поэтому передачу файла `nbtcode fw` на нём не проверить — только хореографию (remount / бэкап /
   rename-over / chmod на живом QNX, через `fw --modern`). `fw install` сверяет размер файла на устройстве и
   прерывается при несовпадении, так что это ограничение — или оборванная передача — не установит пустой файл.

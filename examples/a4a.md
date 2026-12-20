@@ -4,7 +4,7 @@
 
 A4A (Android Auto / "Apps") on the NBT EVO is a **coding** change: one bit in datagroup `0x3000`.
 This example is validated against a real car (CAFD `00001EF6`, build `006.031.014`, BTLD `00001FFD`):
-`evocode`'s signer reproduces E-Sys's own A4A NCD **byte-for-byte, signature included**.
+`nbtcode`'s signer reproduces E-Sys's own A4A NCD **byte-for-byte, signature included**.
 
 ## The coordinate
 
@@ -13,7 +13,7 @@ This example is validated against a real car (CAFD `00001EF6`, build `006.031.01
 | A4A enable | `0x3000` | `107` | `0x80` | `7` | `0x00` → `0x80` |
 
 Flipping that one bit changes the content, so datagroup `0x3010` (the signature) must be recomputed —
-which is exactly what `evocode sign` does.
+which is exactly what `nbtcode sign` does.
 
 ## Do it
 
@@ -21,14 +21,14 @@ which is exactly what `evocode sign` does.
 export NBTEVO_OWN_VIN=<your VIN>
 
 # back up first (this is also your revert)
-evocode read --host 169.254.199.99 -o backup.ncd
+nbtcode read --host 169.254.199.99 -o backup.ncd
 
 # enable A4A and re-sign (offline, self-verified)
-evocode sign backup.ncd a4a.ncd --key ncd_key.json --set 0x3000,107,1,0x80,7
+nbtcode sign backup.ncd a4a.ncd --key ncd_key.json --set 0x3000,107,1,0x80,7
 
 # rehearse, then write (gated)
-evocode write --host 169.254.199.99 --ncd a4a.ncd --key ncd_key.json          # dry run
-evocode write --host 169.254.199.99 --ncd a4a.ncd --key ncd_key.json --l3-key l3_key.json --commit
+nbtcode write --host 169.254.199.99 --ncd a4a.ncd --key ncd_key.json          # dry run
+nbtcode write --host 169.254.199.99 --ncd a4a.ncd --key ncd_key.json --l3-key l3_key.json --commit
 ```
 
 Then read back and diff, and watch the HMI come up. If the Android Auto menu doesn't appear, A4A on
@@ -47,5 +47,5 @@ verifies under the car's coding key:                  True
 
 Starting from the untouched base coding, applying the A4A edit and re-signing with the car's own
 recovered key yields the exact NCD E-Sys produces — the same signature bytes. That is the strongest
-check there is that the `BMWSigVerify` implementation in [`evocode/coding.py`](../evocode/coding.py)
+check there is that the `BMWSigVerify` implementation in [`nbtcode/coding.py`](../nbtcode/coding.py)
 matches the head unit's own.

@@ -50,9 +50,9 @@ The H.264 headers should report `max_num_ref_frames = 1`, `bit_rate_scale = 2`,
 1,120,000 bit/s even if the container reports a slightly different average.
 [FFmpeg codec documentation](https://ffmpeg.org/ffmpeg-codecs.html#libx264_002c-libx264rgb)
 
-## Install with evocode
+## Install with nbtcode
 
-Use evocode with the SSH extra on macOS or Linux. The install checks that the
+Use nbtcode with the SSH extra on macOS or Linux. The install checks that the
 unit is already coded for the 1280×480 display and `Animation + M`.
 Set `NBT_DEV_HOST` to the head unit's dev SSH address and `NBT_DIAG_HOST` to the
 HSFZ address on the same car. Set `NBTEVO_OWN_VIN` to your car's VIN and keep
@@ -61,18 +61,18 @@ Choose a new local directory outside the repository for each installation.
 
 ```bash
 state="$HOME/nbt-backups/startup-001"
-evocode startup install --host "$NBT_DEV_HOST" --diag-host "$NBT_DIAG_HOST" \
+nbtcode startup install --host "$NBT_DEV_HOST" --diag-host "$NBT_DIAG_HOST" \
   --avi "$media/$avi" --png "$media/$png" --state-dir "$state"
 ```
 
 The default dry run checks the media locally. Add `--commit` to save both
 originals, verify both staged files on the unit and install the pair. Retain
-the whole state directory. If an update fails after a rename, evocode attempts
+the whole state directory. If an update fails after a rename, nbtcode attempts
 to restore both originals. Run the following command with the same directory
 to preview an explicit rollback, then add `--commit` to restore both files.
 
 ```bash
-evocode startup rollback --host "$NBT_DEV_HOST" --diag-host "$NBT_DIAG_HOST" \
+nbtcode startup rollback --host "$NBT_DEV_HOST" --diag-host "$NBT_DIAG_HOST" \
   --state-dir "$state"
 ```
 
@@ -89,13 +89,13 @@ Work on your own head unit over local ENET, with root SSH already available
 and a verified SSH host key in `known_hosts`. See the [operator guide](../AGENTS.md)
 and [SSH access documentation](root-access.md).
 
-From the repository root, decode the current NCD saved with `evocode read`.
+From the repository root, decode the current NCD saved with `nbtcode read`.
 For this recipe, the output should show `Animation` (2) and `M logo` (1).
 If the car has a different selection, first use the [coding workflow](../README.md#quickstart)
 with the matching CAFD or identify the files for the current slot.
 
 ```bash
-evocode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.full.json \
+nbtcode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.full.json \
   --only STARTUP_TYPE STARTUP_EMBLEM
 ```
 
@@ -141,8 +141,8 @@ compares the installed files byte for byte at both paths.
 install_pair() (
   set -euo pipefail
   payload=$1
-  transfer=/tmp/evocode-startup
-  suffix=.evocode-new-$$
+  transfer=/tmp/nbtcode-startup
+  suffix=.nbtcode-new-$$
   remount=0
 
   test -s "$payload/$avi" && test -s "$payload/$png" || exit 1
@@ -188,7 +188,7 @@ The replacements happen one file at a time. If either replacement or the
 read-back fails, verify the SSH connection and mount state. If the interrupted
 installation left the partition writable, run `hu 'mount -u -o ro /fs/sda0'`
 before retrying. After a connection
-failure, inspect any `/tmp/evocode-startup` directory left on the OMAP node.
+failure, inspect any `/tmp/nbtcode-startup` directory left on the OMAP node.
 Clear it only after confirming it belongs to the interrupted installation
 and no installer is running. Restore both saved files using the same Bash function.
 
@@ -201,6 +201,6 @@ before you get in, and the menu can take over the display before the clip ends.
 On the tested firmware the custom media worked without a separate signature.
 Coding changes still use the normal NCD signing workflow.
 
-The general-purpose `evocode fw install` command replaces one file per call on
+The general-purpose `nbtcode fw install` command replaces one file per call on
 the node its SSH shell reaches. The recipe above handles the AVI and PNG
 together on the OMAP node.

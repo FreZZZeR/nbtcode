@@ -27,7 +27,7 @@ blobB-пропатченного `NBTCarHU` (FSC owner-CA) или афтерма
 
 ## Почему для начала SSH не нужен
 
-Для EVO включение OPT_DEBUG — это **флеш по диагностическому каналу**, по форме идентичный тому, что evocode
+Для EVO включение OPT_DEBUG — это **флеш по диагностическому каналу**, по форме идентичный тому, что nbtcode
 уже делает:
 
 ```
@@ -45,9 +45,9 @@ ENET → HSFZ (TCP 6801) → вход во флеш-загрузчик
 же seed/key-поток, что у записи кодировки. Для original NBT это пока не перенесено: наличие L3 и
 Intel/FIL framing не доказывает принятие неподписанного контейнера.
 
-## На чём это стоит (всё уже есть в evocode)
+## На чём это стоит (всё уже есть в nbtcode)
 
-| Нужно | Статус в evocode |
+| Нужно | Статус в nbtcode |
 |---|---|
 | Транспорт HSFZ, обнаружение | ✅ `hsfz.py` |
 | UDS-сессия / SecurityAccess / рутины | ✅ `uds.py` |
@@ -92,15 +92,15 @@ Intel/FIL framing не доказывает принятие неподписа�
 ## Использование
 
 ```bash
-evocode root status  --host 169.254.199.99                 # включён ли OPT_DEBUG? открыты ли 22/23/8000?
-evocode root prepare --starter-cfg stock.cfg -o patched.cfg # правка STOP→RUN + сохранить сток
-evocode root enable  --host 169.254.199.99 --l3-key l3.json --starter-cfg stock.cfg  # DRY RUN
-evocode root enable  --host 169.254.199.99 --l3-key l3.json --starter-cfg stock.cfg --commit
-evocode root revert  --host 169.254.199.99 --l3-key l3.json --stock stock.cfg   # перефлешить сток cfg
+nbtcode root status  --host 169.254.199.99                 # включён ли OPT_DEBUG? открыты ли 22/23/8000?
+nbtcode root prepare --starter-cfg stock.cfg -o patched.cfg # правка STOP→RUN + сохранить сток
+nbtcode root enable  --host 169.254.199.99 --l3-key l3.json --starter-cfg stock.cfg  # DRY RUN
+nbtcode root enable  --host 169.254.199.99 --l3-key l3.json --starter-cfg stock.cfg --commit
+nbtcode root revert  --host 169.254.199.99 --l3-key l3.json --stock stock.cfg   # перефлешить сток cfg
 ```
 
-`evocode/swdl.py` — хореография EVO и офлайн-проверка контейнера Intel/FIL для NBT.
-`evocode/root.py` — правка `starter.cfg` `STOP↔RUN` и сборка контейнера.
+`nbtcode/swdl.py` — хореография EVO и офлайн-проверка контейнера Intel/FIL для NBT.
+`nbtcode/root.py` — правка `starter.cfg` `STOP↔RUN` и сборка контейнера.
 `root enable/revert` переиспользуют `hsfz`/`uds`/`l3`/`consent`.
 
 ## Статус

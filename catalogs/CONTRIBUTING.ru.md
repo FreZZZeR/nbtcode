@@ -42,7 +42,7 @@
 
 | поле | смысл |
 |---|---|
-| `cafd` | id CAFD, для которой этот каталог (из `evocode identify`) |
+| `cafd` | id CAFD, для которой этот каталог (из `nbtcode identify`) |
 | `version` | версия CAFD, из которой выведены координаты (другая версия может отличаться) |
 | `name` | имя параметра, которое вы добавляете (слой сообщества) |
 | `datagroup` | hex-датагруппа, напр. `"0x3000"` — из скелета |
@@ -52,27 +52,27 @@
 | `values` | сопоставляет декодированное целое → метка (опционально; голая координата всё равно декодируется в число) |
 | `default` | дефолтное значение CAFD (из скелета) — опционально |
 
-`datagroup`/`byte`/`mask`/`shift` адресуют ровно то, что пишет `evocode sign --set DG,OFF,VAL,MASK,SHIFT`,
+`datagroup`/`byte`/`mask`/`shift` адресуют ровно то, что пишет `nbtcode sign --set DG,OFF,VAL,MASK,SHIFT`,
 поэтому запись верна тогда и только тогда, когда `decode` читает обратно то, что записал бы `sign`.
 
 ## Процедура (человек)
 
 ```bash
 # 1. Собрать скелет для ВАШЕЙ CAFD из ВАШЕЙ PSdZData (координаты, маски, дефолты; имена пусты).
-pip install 'evocode[crypto]'   # нужен ещё openssl
-evocode build-catalog --caf /path/psdzdata/swe/cafd/cafd_00001ef6.caf.006_031_014 \
+pip install 'nbtcode[crypto]'   # нужен ещё openssl
+nbtcode build-catalog --caf /path/psdzdata/swe/cafd/cafd_00001ef6.caf.006_031_014 \
                       --psdzdata /path/psdzdata -o skeleton_00001EF6.json
 
 # 2. Найти координату, которую хотите назвать. Варианты, от лучшего:
 #    - firmware-токен / известный список дают datagroup+byte+mask опции по имени;
 #    - или эксперимент: выбрать кандидата, выставить, посмотреть машину, откатить (см. AGENTS.md §4).
-evocode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.json   # что уже названо
+nbtcode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.json   # что уже названо
 
 # 3. Добавить запись в catalogs/cafd_00001EF6.json (скопировать координату из скелета, добавить имя+values).
 
 # 4. Проверить, что грузится и декодирует реальный бэкап в ожидаемое значение.
-python -c "from evocode import catalog; catalog.load('catalogs/cafd_00001EF6.json'); print('ok')"
-evocode decode --ncd backup.ncd --catalog catalogs/cafd_00001EF6.json --only YOUR_PARAM
+python -c "from nbtcode import catalog; catalog.load('catalogs/cafd_00001EF6.json'); print('ok')"
+nbtcode decode --ncd backup.ncd --catalog catalogs/cafd_00001EF6.json --only YOUR_PARAM
 
 # 5. Записать провенанс (id+версия CAFD, как узнали имя) и открыть PR.
 ```
@@ -107,10 +107,10 @@ evocode decode --ncd backup.ncd --catalog catalogs/cafd_00001EF6.json --only YOU
 Проверить против бэкапа, где A4A включён:
 
 ```bash
-evocode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.json --only A4A
+nbtcode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.json --only A4A
 # -> A4A = 1 (aktiv)
 ```
 
-Чтобы переброс, та *же* координата ведёт подписчик: `evocode sign backup.ncd out.ncd --key key.json
+Чтобы переброс, та *же* координата ведёт подписчик: `nbtcode sign backup.ncd out.ncd --key key.json
 --set 0x3000,107,1,0x80,7`. Если `decode` и `sign` согласны о координате — запись верна. Полный
 рабочий поток см. в [../examples/a4a.md](../examples/a4a.ru.md).

@@ -2,13 +2,13 @@
 
 > **Language:** English · [Русский](testing.ru.md)
 
-Some evocode changes can be rehearsed in an emulator before you touch a real head unit.
+Some nbtcode changes can be rehearsed in an emulator before you touch a real head unit.
 [IDEmu](https://github.com/herrbimmer/IDEmu) runs original BMW head-unit software under QEMU, using
 your own PSdZData/SWFL. Upstream covers CIC and iDrive 5–8; NBT EVO / iDrive 5/6 supports macOS and
 Linux/WSL, with real HMI, SSH, coding editor, virtual CAN/GPS and cluster/HUD.
 (License: PolyForm Noncommercial.)
 
-For evocode, use it to rehearse a **blobB anchor swap** (`evocode fsc patch-blobb`) and `fw` install
+For nbtcode, use it to rehearse a **blobB anchor swap** (`nbtcode fsc patch-blobb`) and `fw` install
 choreography; it also provides an HMI/plugin development stand. An emulator pass reduces uncertainty
 about that software/profile combination; it cannot establish that a change is safe on real hardware.
 
@@ -51,10 +51,10 @@ host-rendered map is not the BMW navigation engine and cannot validate map FSC `
    SSH record: `uname -a`, the size of `NBTCarHU`, `pidin a | grep -i carhu` (which processes are up),
    and how far boot got. This separates "my patch broke it" from "the emulator behaves this way on my
    build."
-2. **Build the patched binary** with evocode (length-preserving — only the 128-byte blobB changes):
+2. **Build the patched binary** with nbtcode (length-preserving — only the 128-byte blobB changes):
    ```bash
-   evocode fsc find-blobb NBTCarHU.stock      # offset + current anchor fingerprint (per-build — do not hardcode)
-   evocode fsc patch-blobb NBTCarHU.stock --key owner.json --backup stock_blobB.bin -o NBTCarHU.patched
+   nbtcode fsc find-blobb NBTCarHU.stock      # offset + current anchor fingerprint (per-build — do not hardcode)
+   nbtcode fsc patch-blobb NBTCarHU.stock --key owner.json --backup stock_blobB.bin -o NBTCarHU.patched
    ```
 3. **Inject into the image.** Stop the emulator and use a disposable image (rebuild from SWFL to reset it).
    Because the patch is length-preserving, the stock 128-byte anchor appears
@@ -63,7 +63,7 @@ host-rendered map is not the BMW navigation engine and cannot validate map FSC `
    ```python
    img = bytearray(open(".../sda.img", "rb").read())
    old = open("stock_blobB.bin", "rb").read()        # from --backup above
-   new = open("owner_blobB.bin", "rb").read()        # your anchor (evocode fsc keygen --blobb)
+   new = open("owner_blobB.bin", "rb").read()        # your anchor (nbtcode fsc keygen --blobb)
    i = img.find(old)
    assert i >= 0 and img.find(old, i + 1) == -1, "anchor not found / not unique in image"
    img[i:i + 128] = new
@@ -80,7 +80,7 @@ host-rendered map is not the BMW navigation engine and cannot validate map FSC `
 | SSH into the guest | answers; `uname` = QNX OMAP5 | no session |
 | `NBTCarHU` process | present in `pidin a`, not crash-looping | absent / crash-loop |
 | Binary size | unchanged (patch is length-preserving) | changed |
-| Anchor in the image | your anchor's fingerprint (`evocode fsc fingerprint`) | stock / foreign fingerprint |
+| Anchor in the image | your anchor's fingerprint (`nbtcode fsc fingerprint`) | stock / foreign fingerprint |
 
 **PASS** requires the patched `NBTCarHU` to run at least as well as stock in this environment. If the
 baseline never starts it, mark that check **not exercised**. This is not proof of on-car boot safety
@@ -97,13 +97,13 @@ for the two-plane model.
 
 ## Notes
 
-- Find the blobB offset with `evocode fsc find-blobb` — never hardcode it; it differs per build.
+- Find the blobB offset with `nbtcode fsc find-blobb` — never hardcode it; it differs per build.
 - Single-core TCG emulation is slow; let boot run in the background, do not poll.
 - Standing up a stand (build IDEmu, your own version-matched SWFL + exact shim-profile matching,
   create/build/run, the console bridge's quirks, and what each kind of stand can develop) is in
   [dev-stand.md](dev-stand.md).
 - An IDEmu console **bridge** forwards a shell but does **not** pipe exec stdin (confirmed: `cat`-over-exec
-  writes 0 bytes), so it can't exercise `evocode fw`'s file transfer — only its choreography
+  writes 0 bytes), so it can't exercise `nbtcode fw`'s file transfer — only its choreography
   (remount / backup / rename-over / chmod on real QNX, via `fw --modern`). `fw install` verifies the
   on-unit byte-count and aborts on mismatch, so that limitation — or a dropped transfer — can't install an
   empty file.

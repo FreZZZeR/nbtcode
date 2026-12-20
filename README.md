@@ -1,8 +1,8 @@
-# evocode
+# nbtcode
 
 > **Language:** English · [Русский](README.ru.md) — see [TRANSLATING.md](TRANSLATING.md) to add one.
 
-Read, decode, sign and write the **coding** of a BMW **NBT EVO** head unit over ENET/HSFZ —
+Read, decode, sign and write the **coding** of BMW **NBT EVO** and **NBT original** head units over ENET/HSFZ —
 a small, dependency-free Python library and CLI.
 
 > 🤖 **Driven by an AI agent or a technical operator at the car — not a self-serve consumer app.**
@@ -10,7 +10,7 @@ a small, dependency-free Python library and CLI.
 > whether a change behaved on the unit. Start at **[AGENTS.md](AGENTS.md)**: the operating model, the
 > two access planes (why coding and FSC need **no SSH**), and the risk map.
 
-> **Scope: NBT EVO (QNX) only** — iDrive **ID4 / ID5 / ID6**. This is **not** for MGU / **ID7+**
+> **Scope: NBT EVO + NBT original (QNX)** — iDrive **ID3 / ID4 / ID5 / ID6**. This is **not** for MGU / **ID7+**
 > (BMW OS 7/8, Linux); that is a different head unit and a different platform. See
 > [docs/scope.md](docs/scope.md).
 
@@ -20,8 +20,8 @@ a small, dependency-free Python library and CLI.
 
 ## Status
 
-Version 0.5.x, pure-stdlib core, on PyPI (`pip install evocode`; the `ssh` / `crypto` extras add
-paramiko / cryptography). What is proven vs. not:
+Version 0.8.x, pure-stdlib core, on PyPI (`pip install nbtcode`; the `ssh` / `crypto` extras add
+paramiko / cryptography). Supports both **NBT EVO** (ARM, iDrive 5/6) and **NBT original** (Intel x86, iDrive 3/4) via `--platform evo|nbt`. What is proven vs. not:
 
 - **Coding (diagnostic plane) — proven on real data.** HSFZ transport, the `BMWSigVerify` signature, and
   `read`/`decode`/`verify`/`sign`/`write`. The signer reproduces a real car's own NCD signature
@@ -47,9 +47,9 @@ paramiko / cryptography). What is proven vs. not:
 ## Install
 
 ```bash
-pip install evocode                 # core: pure stdlib, no runtime dependencies
-pip install "evocode[ssh]"          # + paramiko — for `fw` (file install over the unit's dev SSH)
-pip install "evocode[crypto]"       # + cryptography + openssl — for recover-key / build-catalog
+pip install nbtcode                 # core: pure stdlib, no runtime dependencies
+pip install "nbtcode[ssh]"          # + paramiko — for `fw` (file install over the unit's dev SSH)
+pip install "nbtcode[crypto]"       # + cryptography + openssl — for recover-key / build-catalog
 ```
 
 ## Quickstart
@@ -58,36 +58,36 @@ pip install "evocode[crypto]"       # + cryptography + openssl — for recover-k
 export NBTEVO_OWN_VIN=<your VIN>      # the VIN of the car you own
 
 # 1. Identify the unit (reads the SVK: BTLD + CAFD + VIN). Never assume these.
-evocode identify --host 169.254.199.99
+nbtcode identify --host 169.254.199.99
 
 # 2. Back up the live coding to an NCD (do this every time — it is also your revert).
-evocode read --host 169.254.199.99 -o backup.ncd
+nbtcode read --host 169.254.199.99 -o backup.ncd
 
 # See what your coding currently says, against a catalog.
-evocode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.json
+nbtcode decode --ncd backup.ncd --catalog catalogs/cafd_00001ef6.json
 
 # 3. Recover YOUR coding signing key from YOUR PSdZData (one time), then prove the signer
 #    reproduces the car's own signature byte-for-byte.
-evocode recover-key --btld 00001FFD --psdzdata /path/to/psdzdata -o key.json
-evocode verify --ncd backup.ncd --key key.json
+nbtcode recover-key --btld 00001FFD --psdzdata /path/to/psdzdata -o key.json
+nbtcode verify --ncd backup.ncd --key key.json
 
 # 4. Edit a coding byte and re-sign offline (verified locally before anything goes to the car).
-evocode sign backup.ncd modified.ncd --key key.json --set 0x3000,107,1,0x80,7
+nbtcode sign backup.ncd modified.ncd --key key.json --set 0x3000,107,1,0x80,7
 
 # 5. Write it (DRY RUN unless --commit; --commit re-checks VIN and the signature first).
-evocode write --host 169.254.199.99 --ncd modified.ncd --key key.json --l3-key l3.json --commit
+nbtcode write --host 169.254.199.99 --ncd modified.ncd --key key.json --l3-key l3.json --commit
 
 # 6. Confirm: read back and diff, and watch the HMI come up. Revert = write backup.ncd.
-evocode read --host 169.254.199.99 -o after.ncd
+nbtcode read --host 169.254.199.99 -o after.ncd
 ```
 
 ## ENET diagnostics
 
 ```bash
-evocode discover --bind-ip 169.254.1.10             # local ENET interface address
-evocode identify --host 169.254.199.99              # VIN and full SVK, including SWFL
-evocode fsc read --host 169.254.199.99 --appno 0x0143 --trace fsc.jsonl
-evocode reset --host 169.254.199.99 --verify-timeout 60
+nbtcode discover --bind-ip 169.254.1.10             # local ENET interface address
+nbtcode identify --host 169.254.199.99              # VIN and full SVK, including SWFL
+nbtcode fsc read --host 169.254.199.99 --appno 0x0143 --trace fsc.jsonl
+nbtcode reset --host 169.254.199.99 --verify-timeout 60
 ```
 
 Discovery labels the FEM/ZGW gateway and the head unit. The FSC trace records timings, diagnostic addresses,
@@ -106,12 +106,12 @@ So a durable change is: edit the datagroups, recompute the `BMWSigVerify` signat
 RSA `e=3`, BMW's word-swapped big-number encoding, stored in datagroup `0x3010`), then write both
 through the authenticated UDS coding session (SecurityAccess L3, `2E` per datagroup with the
 signature last, `CheckCodingSignature`, CPS, reset). The maths is in
-[`evocode/coding.py`](evocode/coding.py); the wire flow in [docs/protocol.md](docs/protocol.md).
+[`nbtcode/coding.py`](nbtcode/coding.py); the wire flow in [docs/protocol.md](docs/protocol.md).
 
 ## Catalogs — how a raw coordinate becomes a readable parameter
 
 `0x3000,107,bit7` means nothing until a **catalog** says it is `A4A` on your CAFD. Catalogs are
-per-CAFD maps built from **your own** PSdZData with `evocode build-catalog` (see
+per-CAFD maps built from **your own** PSdZData with `nbtcode build-catalog` (see
 [catalogs/README.md](catalogs/README.md)). This keeps provenance clean and lets the community add
 units by contributing catalogs, not code — the same code serves every NBT EVO build. To add or name
 a parameter, follow **[catalogs/CONTRIBUTING.md](catalogs/CONTRIBUTING.md)** (for people and agents).
@@ -123,28 +123,28 @@ Separate capability from coding: an FSC (CarPlay, nav, A4A…) is verified again
 that trust to your **own** key and mint FSCs under it:
 
 ```bash
-evocode fsc keygen -o owner.json --blobb owner_blobB.bin           # your e=3 anchor
-evocode fsc find-blobb NBTCarHU                                    # locate the installed anchor + fingerprint
-evocode fsc whosigned --fsc a.fsc --fsc b.fsc --recover           # whose anchor is on a used unit?
-evocode fsc patch-blobb NBTCarHU --key owner.json --backup stock_blobB.bin -o NBTCarHU.patched
-evocode fsc mint --key owner.json --appno 0x0143 -o carplay.fsc   # CarPlay (VIN-generic)
-evocode fsc apply --fsc-dir ./fscs                                # dry-run; add --host/--l3-key/--commit to write
-evocode fsc read  --host 169.254.199.99 --appno 0x0143            # read current FSC status (safe, no SecurityAccess)
-evocode fsc disable --host 169.254.199.99 --appno 0x0143          # dry-run; add --l3-key/--commit to disable one
+nbtcode fsc keygen -o owner.json --blobb owner_blobB.bin           # your e=3 anchor
+nbtcode fsc find-blobb NBTCarHU                                    # locate the installed anchor + fingerprint
+nbtcode fsc whosigned --fsc a.fsc --fsc b.fsc --recover           # whose anchor is on a used unit?
+nbtcode fsc patch-blobb NBTCarHU --key owner.json --backup stock_blobB.bin -o NBTCarHU.patched
+nbtcode fsc mint --key owner.json --appno 0x0143 -o carplay.fsc   # CarPlay (VIN-generic)
+nbtcode fsc apply --fsc-dir ./fscs                                # dry-run; add --host/--l3-key/--commit to write
+nbtcode fsc read  --host 169.254.199.99 --appno 0x0143            # read current FSC status (safe, no SecurityAccess)
+nbtcode fsc disable --host 169.254.199.99 --appno 0x0143          # dry-run; add --l3-key/--commit to disable one
 ```
 
 `verify` / `parse` / `fingerprint` / `from-log` round it out. Installing the patched `NBTCarHU` is a
 firmware-replace step (brick-risk): back up the stock anchor (`--backup`) and keep it to revert, and
-rehearse the swap first in an emulator — see [docs/testing.md](docs/testing.md). evocode can do the
-install itself over SSH — `evocode fw install` (optional `[ssh]` extra): backup + rename-over to a new
+rehearse the swap first in an emulator — see [docs/testing.md](docs/testing.md). nbtcode can do the
+install itself over SSH — `nbtcode fw install` (optional `[ssh]` extra): backup + rename-over to a new
 inode, dry-run by default (`fw pull` fetches the live binary to patch, `fw revert` restores it).
 That step needs a root shell on the unit — see **[docs/root-access.md](docs/root-access.md)** for how
 root/SSH is enabled (OPT_DEBUG), why it's an ENET flash and not itself an SSH operation, and its risks.
 
 ## Custom startup animation
 
-Use `evocode startup install` to install a compatible AVI and PNG in the NBT EVO
-M slot and `evocode startup rollback` to restore both originals.
+Use `nbtcode startup install` to install a compatible AVI and PNG in the NBT EVO
+M slot and `nbtcode startup rollback` to restore both originals.
 [Startup animation recipe](docs/startup-animation.md)
 
 ## License & provenance

@@ -11,11 +11,11 @@ F/early-G cars speak **HSFZ** over TCP **6801** (not DoIP). A frame is
 `u32 payload_len | u16 control | u8 source | u8 target | UDS…`, where `payload_len` counts the bytes
 after the control word. control `0x0001` is data, `0x0002` is an ack to skip. Endpoints answer a UDP
 `0x0011` broadcast on 6811. Routing is the **target** byte: `0xF4` tester, `0x10` gateway, `0x63`
-the NBT EVO head unit. (`evocode/hsfz.py`)
+the NBT EVO head unit. (`nbtcode/hsfz.py`)
 
 ## Identity — the SVK
 
-Read `22 F1 01` and decode it (`evocode/uds.py`): it lists each software unit as an 8-byte SGBM id
+Read `22 F1 01` and decode it (`nbtcode/uds.py`): it lists each software unit as an 8-byte SGBM id
 (class, id, version). The **BTLD** (bootloader) id selects the coding signing key; the **CAFD**
 (coding dataset) id selects the bit layout. Everything keys off these two — never assume them.
 
@@ -23,7 +23,7 @@ Read `22 F1 01` and decode it (`evocode/uds.py`): it lists each software unit as
 
 Coding lives in **datagroups** `0x3000…0x300F`; the **signature** is datagroup `0x3010`. The head
 unit re-verifies the signature at every boot, so a durable edit must recompute it
-(`evocode/coding.py`):
+(`nbtcode/coding.py`):
 
 1. `digest = MD5( concat of datagroups 0x3000…0x300F )`.
 2. `s = (int(digest, little))^d mod N` — raw RSA with the recovered private exponent, `e = 3`.
@@ -39,7 +39,7 @@ needs the private exponent, recovered from your own PSdZData.
 10 03                 extendedDiagnosticSession
 10 41                 codingSession
 27 01 -> seed         SecurityAccess requestSeed (level 01)
-27 02 <key>           sendKey = L3 handshake over the seed (evocode/l3.py)
+27 02 <key>           sendKey = L3 handshake over the seed (nbtcode/l3.py)
 2E 30 00 <bytes>      write each changed datagroup …
 2E 30 10 <sig>        … signature datagroup LAST
 31 01 0F 01           CheckCodingSignature — must pass, or abort before the CPS
@@ -54,5 +54,5 @@ word-swapped signature.
 ## Reverting
 
 A read backup is already correctly signed (the car produced it). Writing it back is a clean revert.
-`evocode write` defaults to a dry run, verifies the signature locally first, and on `--commit` refuses
+`nbtcode write` defaults to a dry run, verifies the signature locally first, and on `--commit` refuses
 unless the connected VIN matches `NBTEVO_OWN_VIN`.
