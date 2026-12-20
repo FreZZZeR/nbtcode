@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for evocode.root — starter.cfg OPT_DEBUG edit logic."""
+"""Tests for nbtcode.root — starter.cfg OPT_DEBUG edit logic."""
 import pytest
-from evocode import root
+from nbtcode import root
 
 SAMPLE_STOCK = """\
 <?xml version="1.0" encoding="UTF-8"?>

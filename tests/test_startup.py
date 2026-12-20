@@ -10,7 +10,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from evocode import cli, fw, startup
+from nbtcode import cli, fw, startup
 
 
 def test_dry_run_is_offline(monkeypatch, tmp_path, capsys):

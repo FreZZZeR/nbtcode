@@ -3,9 +3,9 @@ name: Publish to PyPI
 # Trusted Publishing (OIDC) — no API token stored anywhere.
 # One-time setup: register a matching "pending publisher" on PyPI at
 # https://pypi.org/manage/account/publishing/ with:
-#   PyPI project name: evocode
+#   PyPI project name: nbtcode
 #   Owner:             FreZZZeR
-#   Repository name:   evocode
+#   Repository name:   nbtcode
 #   Workflow name:     publish.yml
 #   Environment name:  pypi
 

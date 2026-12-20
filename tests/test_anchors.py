@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from evocode import fsc as F
+from nbtcode import fsc as F
 
 
 def _dump_with_two_anchors():

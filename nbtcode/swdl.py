@@ -61,7 +61,7 @@ EXT_SET_01 = bytes.fromhex("3101100301")
 EXT_SET_OFF = bytes.fromhex("3101100300")
 ACT_APP_MODE = bytes.fromhex("3101100F")
 
-# Shared UDS names (evocode.uds) + the NRCs the flash loop specifically handles.
+# Shared UDS names (nbtcode.uds) + the NRCs the flash loop specifically handles.
 NRC_NAMES = {
     **_UDS_NRC,
     0x12: "subFunctionNotSupported",

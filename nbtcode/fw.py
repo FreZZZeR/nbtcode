@@ -12,7 +12,7 @@ place), restore perms, remount read-only, restart the HMI. Transport is plain ``
 channel: the unit's old sshd is not relied on to expose SFTP (its ``scp`` is driven in legacy mode), so
 SFTP / modern ``scp`` are side-stepped.
 
-Needs the ``ssh`` extra (``pip install 'evocode[ssh]'`` → paramiko **3.x/4.x**; paramiko 5.0 dropped the
+Needs the ``ssh`` extra (``pip install 'nbtcode[ssh]'`` → paramiko **3.x/4.x**; paramiko 5.0 dropped the
 SHA-1 key exchange the old QNX sshd needs, hence the ``<5`` pin). It forces the legacy ``ssh-rsa``
 signature for that sshd. If paramiko still can't negotiate, fall back to the system client:
 ``ssh``/``scp -O`` with ``-oKexAlgorithms=+diffie-hellman-group14-sha1 -oHostKeyAlgorithms=+ssh-rsa``.
@@ -54,7 +54,7 @@ def _paramiko():
     try:
         import paramiko
     except ImportError as e:                                           # noqa: F841
-        raise ImportError("fw needs the ssh extra:  pip install 'evocode[ssh]'") from None
+        raise ImportError("fw needs the ssh extra:  pip install 'nbtcode[ssh]'") from None
     return paramiko
 
 

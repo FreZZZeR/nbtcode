@@ -3,14 +3,14 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "evocode"
-version = "0.7.1"
-description = "Read, decode, sign and write BMW NBT EVO (QNX) coding over ENET/HSFZ — pure stdlib."
+name = "nbtcode"
+version = "0.8.0"
+description = "BMW NBT EVO + NBT original coding, FSC and root-access tooling over ENET/HSFZ — pure stdlib."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "Apache-2.0"
 authors = [{ name = "Igor Titov" }]
-keywords = ["bmw", "nbt-evo", "coding", "hsfz", "uds", "enet", "idrive", "qnx"]
+keywords = ["bmw", "nbt", "nbt-evo", "coding", "hsfz", "uds", "enet", "idrive", "qnx"]
 classifiers = [
     # No "License ::" classifier — superseded by the SPDX `license` field above (PEP 639).
     "Programming Language :: Python :: 3",
@@ -25,11 +25,11 @@ ssh = ["paramiko>=3,<5"]        # `fw` over the unit's dev SSH shell; <5 keeps t
 test = ["pytest>=7"]            # `tests/` run under pytest (core tests also self-run: python tests/test_coding.py)
 
 [project.urls]
-Homepage = "https://github.com/FreZZZeR/evocode"
-Source = "https://github.com/FreZZZeR/evocode"
+Homepage = "https://github.com/FreZZZeR/nbtcode"
+Source = "https://github.com/FreZZZeR/nbtcode"
 
 [project.scripts]
-evocode = "evocode.cli:main"
+nbtcode = "nbtcode.cli:main"
 
 [tool.setuptools]
-packages = ["evocode"]
+packages = ["nbtcode"]

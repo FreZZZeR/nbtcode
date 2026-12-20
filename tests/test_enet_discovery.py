@@ -3,7 +3,7 @@
 from contextlib import nullcontext
 from unittest.mock import Mock, call
 
-from evocode import cli, hsfz
+from nbtcode import cli, hsfz
 
 
 def test_discover_uses_bound_interface_and_reports_roles_without_vin(monkeypatch, capsys):

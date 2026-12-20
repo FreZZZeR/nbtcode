@@ -8,7 +8,7 @@ A ``.caf`` is an XML wrapper::
 The inner CMS is a PKCS#7 EnvelopedData encrypted to the **Codier-Encrypt** certificate, whose RSA
 private key lives (alongside the E-SYS key) in your ``sec_security.lic`` keystore. The decrypted
 payload is **gzip**-compressed CAFD XML. So: recover the Codier-Encrypt key (derived keystore
-password, see :mod:`evocode.psdz`), CMS-decrypt, gunzip.
+password, see :mod:`nbtcode.psdz`), CMS-decrypt, gunzip.
 
 Needs the ``crypto`` extra and an ``openssl`` binary (OpenSSL 3.x): cryptography exposes only one of
 the keystore's two private keys and has no EnvelopedData-decrypt API, so the second key and the CMS
@@ -60,7 +60,7 @@ def decrypt_caf(caf_path, psdzdata, *, resource_jar=None, logo=None, mini=None,
         raise KeyError("recipient cert %r not found in sec_security.lic" % recipient)
     n = recips[0].public_key().public_numbers().n
 
-    tmp = tempfile.mkdtemp(prefix="evocode-caf-")
+    tmp = tempfile.mkdtemp(prefix="nbtcode-caf-")
     try:
         p12 = Path(tmp, "ks.p12"); p12.write_bytes(der)
         cms = Path(tmp, "cms.der"); cms.write_bytes(cms_from_caf(caf_path))

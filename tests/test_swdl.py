@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for evocode.swdl — container build/parse round-trip."""
-from evocode import swdl
+"""Tests for nbtcode.swdl — container build/parse round-trip."""
+from nbtcode import swdl
 
 
 def test_container_round_trip():

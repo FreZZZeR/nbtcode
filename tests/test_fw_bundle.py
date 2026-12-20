@@ -7,7 +7,7 @@ import shlex
 
 import pytest
 
-from evocode import fw_bundle as bundle
+from nbtcode import fw_bundle as bundle
 
 
 ROOT = "/var/opt/test-plugin"

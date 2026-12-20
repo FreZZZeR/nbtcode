@@ -114,7 +114,7 @@ def decode_svk(value: bytes) -> Svk:
 
 
 class Uds:
-    """A thin UDS facade bound to one target over an :class:`~evocode.hsfz.Hsfz` session."""
+    """A thin UDS facade bound to one target over an :class:`~nbtcode.hsfz.Hsfz` session."""
 
     def __init__(self, hsfz: Hsfz, target: int = TGT_HU):
         self.h = hsfz

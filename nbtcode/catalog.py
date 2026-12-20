@@ -77,7 +77,7 @@ def _mask_int(s: str) -> int:
 
 
 def build_skeleton(cafd_xml: bytes) -> dict:
-    """Turn a decrypted CAFD XML (see evocode.caf) into a catalog skeleton: every coding coordinate
+    """Turn a decrypted CAFD XML (see nbtcode.caf) into a catalog skeleton: every coding coordinate
     with its datagroup, byte, mask, shift and factory default. Parameter NAMES and value labels are
     left blank — BMW ships the CAFD with those stripped; they are a firmware-token / community overlay.
     """
@@ -121,7 +121,7 @@ def build_skeleton(cafd_xml: bytes) -> dict:
                         pass
             params.append(rec)
     return {"cafd": "", "version": "",
-            "note": "Skeleton from `evocode build-catalog`: coordinates/masks/defaults are factual, "
+            "note": "Skeleton from `nbtcode build-catalog`: coordinates/masks/defaults are factual, "
                     "from your CAFD. Parameter names/value-labels are blank — add them from the "
                     "firmware-token layer (community overlay); see catalogs/README.md.",
             "parameters": params}

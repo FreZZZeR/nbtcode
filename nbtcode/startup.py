@@ -16,8 +16,8 @@ IMAGES = "/opt/car/data/eva/images"
 AVI = MOUNT + IMAGES + "/eva_animation_0x01_0x0_0x002_0x00.avi"
 PNG = MOUNT + IMAGES + "/eva_splash_0x01_0x0_0x002_0x00.png"
 TARGETS = (AVI, PNG)
-BACKUP_ROOT = "/var/opt/evocode-startup"
-LOCK = "/tmp/evocode-startup"
+BACKUP_ROOT = "/var/opt/nbtcode-startup"
+LOCK = "/tmp/nbtcode-startup"
 
 
 def _probe(data):

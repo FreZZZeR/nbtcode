@@ -7,7 +7,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from evocode import cli, consent, hsfz
+from nbtcode import cli, consent, hsfz
 
 
 VIN = "TESTVIN0000000001"

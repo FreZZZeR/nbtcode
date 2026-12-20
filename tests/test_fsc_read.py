@@ -8,7 +8,7 @@ from unittest.mock import Mock, call
 
 import pytest
 
-from evocode import cli, hsfz
+from nbtcode import cli, hsfz
 
 
 ARGS = ["fsc", "read", "--host", "nbt.invalid", "--appno", "0x0143"]

@@ -11,7 +11,7 @@ hidden in two BMW logo PNGs in your PSdZ runtime's ``resource.jar``: ``bmw_logo.
 AES-CBC ciphertext, ``bmw_mini_logo.png`` carries the AES key — both steganographically, in the low
 two bits of every pixel. This module embeds none of it: point it at your own ``resource.jar``.
 
-The AES/PKCS parts need the ``crypto`` extra (``pip install 'evocode[crypto]'``); the PNG/stego
+The AES/PKCS parts need the ``crypto`` extra (``pip install 'nbtcode[crypto]'``); the PNG/stego
 decode is pure stdlib.
 """
 from __future__ import annotations

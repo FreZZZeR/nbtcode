@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from evocode import fw_bundle as bundle
+from nbtcode import fw_bundle as bundle
 
 
 @pytest.mark.parametrize("owner", ((0, 0), (12, 34)))

@@ -33,7 +33,7 @@ class RecoveryRequired(BundleError):
 
 
 class SshRemote:
-    """Small filesystem interface using evocode's existing SSH byte transport."""
+    """Small filesystem interface using nbtcode's existing SSH byte transport."""
 
     def __init__(self, client):
         self.client = client

@@ -4,7 +4,7 @@ from unittest.mock import Mock, call, sentinel
 
 import pytest
 
-from evocode import fw
+from nbtcode import fw
 
 
 @pytest.fixture

@@ -7,7 +7,7 @@ One chain, keyed by the bootloader (BTLD) id read from the car:
   "l3"  — Level-3 SecurityAccess key, from security/sec_auth_l3.xml. Unlocks a write session.
 
 Both are wrapped the same way: open the E-SYS PKCS#12 keystore in sec_security.lic with the derived
-password (evocode.psdz); RSA-unwrap the AES session key named by the key file's encKeyRef from
+password (nbtcode.psdz); RSA-unwrap the AES session key named by the key file's encKeyRef from
 sec_keyreference.xml; AES-128-CBC (IV=0) decrypt the BTLD's entry -> a PKCS#8 RSA private key. The
 modulus is public (baked into the HU); the private exponent is the secret, written only to a local
 file. Needs the `crypto` extra and nothing from BMW is embedded here.

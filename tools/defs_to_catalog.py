@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Reshape a community coding-definitions Markdown file into an evocode catalog JSON.
+"""Reshape a community coding-definitions Markdown file into an nbtcode catalog JSON.
 
 Input is a ``cafd_<id>_definitions.md``: one block per parameter, shaped like
 
@@ -18,7 +18,7 @@ Input is a ``cafd_<id>_definitions.md``: one block per parameter, shaped like
 Such files (e.g. from vandelayautollc/nbt-evo-toolkit, MIT) are a *reconstructed community overlay*:
 the coordinates (datagroup/byte/mask) are factual — they address real coding bytes — while the names
 and value labels are reverse-engineered descriptions, NOT shipped BMW data. This tool only reshapes
-them into the schema ``evocode decode`` consumes; it adds no knowledge of its own. Always verify a
+them into the schema ``nbtcode decode`` consumes; it adds no knowledge of its own. Always verify a
 coordinate against your own unit before writing.
 
     python3 tools/defs_to_catalog.py path/to/cafd_00001ef6_definitions.md -o catalogs/cafd_00001ef6.full.json \
@@ -162,7 +162,7 @@ def _selftest() -> int:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="definitions.md -> evocode catalog JSON")
+    ap = argparse.ArgumentParser(description="definitions.md -> nbtcode catalog JSON")
     ap.add_argument("defs", nargs="?", help="path to cafd_<id>_definitions.md")
     ap.add_argument("-o", "--out", help="output catalog JSON")
     ap.add_argument("--cafd", default="", help="override CAFD id (else read from the md header)")

@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from evocode import coding, srec
+from nbtcode import coding, srec
 
 
 # ---- a throwaway e=3 keypair (test only; the real coding key is BMW's, recovered not generated) ----
@@ -108,7 +108,7 @@ def test_real_signature_optional():
 
 
 def test_catalog_decode():
-    from evocode import catalog
+    from nbtcode import catalog
     mem = {}
     srec.set_byte(mem, 0x3000, 107, 1, 0x80, 7)              # A4A on
     params = [catalog.Param("A4A", 0x3000, 107, 0x80, 7, {0: "off", 1: "on"}, default=0)]
@@ -117,7 +117,7 @@ def test_catalog_decode():
 
 
 def test_fsc_sign_recover():
-    from evocode import fsc as F
+    from nbtcode import fsc as F
     k = F.keygen(1024)
     n, d = int(k["n_hex"], 16), int(k["d_hex"], 16)
     a, b = F.mint(n, d, 0x0143), F.mint(n, d, 0x00A0)
@@ -129,7 +129,7 @@ def test_fsc_sign_recover():
 
 
 def test_fsc_swt_framing():
-    from evocode import fsc as F
+    from nbtcode import fsc as F
     import base64
     assert F.swid(0x0143, 1) == bytes.fromhex("01430001")
     k = F.keygen(1024); n, d = int(k["n_hex"], 16), int(k["d_hex"], 16)
@@ -140,7 +140,7 @@ def test_fsc_swt_framing():
 
 
 def test_build_skeleton():
-    from evocode import catalog
+    from nbtcode import catalog
     xml = (b'<caf><data><datagroup address="3000">'
            b'<function name="."><storageInfo><start>107</start><mask>10000000b</mask></storageInfo>'
            b'<defVal><unitVal position="0">00</unitVal></defVal></function>'
@@ -152,7 +152,7 @@ def test_build_skeleton():
 
 
 def test_fw_install_plan():
-    from evocode import fw
+    from nbtcode import fw
     steps = fw.plan("/fs/sda0/opt/car/bin/NBTCarHU", "/fs/sda0",
                     "/fs/sda0/opt/car/bin/NBTCarHU.new", 3827760,
                     backup=True, mode="755", restart="appreset")

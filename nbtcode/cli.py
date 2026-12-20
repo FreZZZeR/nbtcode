@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-"""evocode — command-line interface.
+"""nbtcode — command-line interface.
 
-Reads are free; ``write`` is gated and defaults to a dry run. See ``evocode <cmd> --help``.
+Reads are free; ``write`` is gated and defaults to a dry run. See ``nbtcode <cmd> --help``.
 """
 from __future__ import annotations
 
@@ -251,7 +251,7 @@ def cmd_write(a) -> int:
     key = coding.load_key(a.key)
     scheme = coding.SCHEMES[a.scheme]
     if not coding.verify(mem, key, scheme):
-        print("ERROR: NCD signature does not verify locally. Re-sign with `evocode sign` first.", file=sys.stderr)
+        print("ERROR: NCD signature does not verify locally. Re-sign with `nbtcode sign` first.", file=sys.stderr)
         return 1
     print("local signature check: OK")
     order, pages = _write_order(mem, scheme)
@@ -311,7 +311,7 @@ def cmd_write(a) -> int:
         print("CPS read-back: %s" % u.read_did(DID_CPS).hex())
         u.reset(0x01)
         print("reset issued; the HU reboots and re-verifies the new coding")
-    print("\nDone. Read it back and diff, and watch the HMI come up. Revert = `evocode write --ncd <backup>`.")
+    print("\nDone. Read it back and diff, and watch the HMI come up. Revert = `nbtcode write --ncd <backup>`.")
     return 0
 
 
@@ -327,7 +327,7 @@ def cmd_recover_key(a) -> int:
         key = keys.recover_from_install(a.psdzdata, a.btld, a.kind,
                                         resource_jar=a.resource_jar, logo=a.bmw_logo, mini=a.bmw_mini_logo)
     except ImportError:
-        print("recover-key needs the crypto extra:  pip install 'evocode[crypto]'", file=sys.stderr)
+        print("recover-key needs the crypto extra:  pip install 'nbtcode[crypto]'", file=sys.stderr)
         return 2
     except (FileNotFoundError, KeyError, ValueError) as exc:
         print("recovery failed: %s" % exc, file=sys.stderr)
@@ -345,7 +345,7 @@ def cmd_recover_key(a) -> int:
     print("  modulus (public): %s…" % key["modulus_hex"][:24])
     print("  -> %s  (keep the private exponent secret; gitignore it)" % out)
     if a.kind == "ncd":
-        print("  verify it:  evocode verify --ncd <your backup>.ncd --key %s" % out)
+        print("  verify it:  nbtcode verify --ncd <your backup>.ncd --key %s" % out)
     return 0
 
 
@@ -360,7 +360,7 @@ def cmd_build_catalog(a) -> int:
         xml = caf.decrypt_caf(a.caf, a.psdzdata, resource_jar=a.resource_jar,
                               logo=a.bmw_logo, mini=a.bmw_mini_logo)
     except ImportError:
-        print("build-catalog needs the crypto extra and openssl:  pip install 'evocode[crypto]'", file=sys.stderr)
+        print("build-catalog needs the crypto extra and openssl:  pip install 'nbtcode[crypto]'", file=sys.stderr)
         return 2
     except (FileNotFoundError, KeyError, ValueError, RuntimeError, OSError) as exc:
         print("build-catalog failed: %s" % exc, file=sys.stderr)
@@ -746,7 +746,8 @@ def cmd_root_status(a) -> int:
 
 def cmd_root_prepare(a) -> int:
     from . import root
-    cfg = Path(a.starter_cfg).read_text(encoding="latin-1")
+    # Keep the firmware file byte-for-byte intact except for the requested state bit.
+    cfg = Path(a.starter_cfg).read_bytes().decode("latin-1")
     state = root.is_enabled(cfg)
     if state is None:
         print("ERROR: OPT_DEBUG service not found in %s" % a.starter_cfg, file=sys.stderr)
@@ -757,7 +758,7 @@ def cmd_root_prepare(a) -> int:
     else:
         patched = root.patch(cfg)
         label = "STOP→RUN"
-    Path(a.out).write_text(patched, encoding="latin-1")
+    Path(a.out).write_bytes(patched.encode("latin-1"))
     print("OPT_DEBUG %s  %s -> %s" % (label, a.starter_cfg, a.out))
     print("  stock file is your revert — keep it safe.")
     return 0
@@ -825,7 +826,8 @@ def _root_flash(a, cfg_data: bytes, label: str) -> int:
 
 def cmd_root_enable(a) -> int:
     from . import root
-    cfg = Path(a.starter_cfg).read_text(encoding="latin-1")
+    # Do not let text-mode universal-newline conversion rewrite a boot config.
+    cfg = Path(a.starter_cfg).read_bytes().decode("latin-1")
     state = root.is_enabled(cfg)
     if state is None:
         print("ERROR: OPT_DEBUG not found in %s" % a.starter_cfg, file=sys.stderr)
@@ -863,6 +865,32 @@ def cmd_root_package(a) -> int:
     return 0
 
 
+def cmd_root_swip(a) -> int:
+    from . import swip
+    so_data = Path(a.so).read_bytes()
+    p = swip.swip_profile(a.platform)
+    if p is swip.EVO_SWIP:
+        swip.validate_elf(so_data, "arm")
+        dos_img = Path(a.dos_image).read_bytes() if a.dos_image else None
+        img = swip.build_evo(so_data, dos_image=dos_img)
+    else:
+        swip.validate_elf(so_data, "x86")
+        img = swip.build_nbt(so_data)
+    Path(a.out).write_bytes(img)
+    print("SWIP USB package written: %s (%d bytes)" % (a.out, len(img)))
+    print("  profile   : %s" % p.name)
+    print("  manifest  : %s" % p.manifest)
+    print("  .so payload: %s (%d bytes)" % (a.so, len(so_data)))
+    print()
+    print("Usage: copy to a USB stick (FAT32), insert into the car.")
+    if p is swip.NBT_SWIP:
+        print("  After ECUReset, temporary SSH opens on TCP/31.")
+        print("  Persist via: setk SYS_DEBUG=0x01; store; then ECUReset for TCP/22.")
+    else:
+        print("  After app reset, SSH opens on TCP/22 (depends on firmware startup).")
+    return 0
+
+
 # ---- fw (firmware-file install over SSH; filesystem plane) ----------------------
 
 def cmd_fw_pull(a) -> int:
@@ -882,7 +910,7 @@ def cmd_fw_install(a) -> int:
         print("-- DRY RUN -- install %s -> %s:%s (%d bytes)" % (a.file, a.host, a.remote, len(data)))
         for s in steps:
             print("  %s" % s)
-        print("\nRe-run with --commit to install. Revert later: evocode fw revert.")
+        print("\nRe-run with --commit to install. Revert later: nbtcode fw revert.")
         return 0
     consent.owned_vin()                                  # env must name the car you own
     if a.diag_host:                                      # strong gate: confirm VIN over the diagnostic plane
@@ -965,8 +993,8 @@ def _target(x: str) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="evocode", description=__doc__)
-    ap.add_argument("--version", action="version", version="evocode %s" % __version__)
+    ap = argparse.ArgumentParser(prog="nbtcode", description=__doc__)
+    ap.add_argument("--version", action="version", version="nbtcode %s" % __version__)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def host_target(p):
@@ -1021,7 +1049,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_write)
 
     p = sub.add_parser("recover-key", help="recover your NCD/L3 signing key from your own PSdZData")
-    p.add_argument("--btld", required=True, help="bootloader id, e.g. 00001FFD (from `evocode identify`)")
+    p.add_argument("--btld", required=True, help="bootloader id, e.g. 00001FFD (from `nbtcode identify`)")
     p.add_argument("--kind", default="ncd", choices=["ncd", "l3"], help="ncd = coding signing · l3 = write unlock")
     p.add_argument("--psdzdata", default=os.environ.get("NBTEVO_PSDZDATA"), help="your extracted psdzdata/ root")
     p.add_argument("--resource-jar", default=os.environ.get("NBTEVO_PSDZ_RESOURCE_JAR"),
@@ -1040,7 +1068,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--out", required=True)
     p.set_defaults(fn=cmd_build_catalog)
 
-    # FSC activations (owner-CA): a nested `evocode fsc <cmd>` group.
+    # FSC activations (owner-CA): a nested `nbtcode fsc <cmd>` group.
     fp = sub.add_parser("fsc", help="FSC activations (owner-CA): keygen/mint/verify/whosigned")
     fs = fp.add_subparsers(dest="fsc_cmd", required=True)
     g = fs.add_parser("keygen", help="generate your own e=3 FSC trust anchor")
@@ -1091,7 +1119,7 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--upgrade-index", type=int, default=1)
     g.add_argument("--l3-key"); g.add_argument("--commit", action="store_true"); g.set_defaults(fn=cmd_fsc_disable)
 
-    # Root access (OPT_DEBUG): `evocode root <cmd>` group.
+    # Root access (OPT_DEBUG): `nbtcode root <cmd>` group.
     rp = sub.add_parser("root", help="OPT_DEBUG root-access: status/prepare/enable/revert (see docs/root-access.md)")
     rs = rp.add_subparsers(dest="root_cmd", required=True)
     g = rs.add_parser("status", help="probe whether dev ports (22/23/8000) are open")
@@ -1118,8 +1146,14 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("-o", "--out", required=True, help="new SWDL container")
     g.add_argument("--revert", action="store_true", help="package the stock file without STOP→RUN edit")
     g.set_defaults(fn=cmd_root_package)
+    g = rs.add_parser("swip", help="build a SWIP USB-drop SSH package (like HU Tools EVOSSH/NBTSSH.BIN)")
+    g.add_argument("--platform", choices=("evo", "nbt"), default="evo", help="target platform")
+    g.add_argument("--so", required=True, help="compiled QNX .so (ARM for evo, x86 for nbt)")
+    g.add_argument("--dos-image", help="EVO only: FAT12 carrier image (auto-generated if omitted)")
+    g.add_argument("-o", "--out", required=True, help="output SWIP BIN file")
+    g.set_defaults(fn=cmd_root_swip)
 
-    # Firmware-file install over SSH (filesystem plane): `evocode fw <cmd>`. Needs the `ssh` extra.
+    # Firmware-file install over SSH (filesystem plane): `nbtcode fw <cmd>`. Needs the `ssh` extra.
     def ssh_opts(p):
         p.add_argument("--host", required=True, help="dev SSH host (the unit's dev interface)")
         p.add_argument("--user", default="root"); p.add_argument("--port", type=int, default=22)
