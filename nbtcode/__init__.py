@@ -10,5 +10,5 @@ the BTLD-selected signing key and the per-CAFD bit catalog. Read the SVK first a
 key off the unit's real BTLD + CAFD ids; never assume them.
 """
 
-__version__ = "0.8.1"
+__version__ = "0.8.2"
 __all__ = ["__version__"]
