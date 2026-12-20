@@ -220,15 +220,31 @@ def find_blobb(nbtcarhu: bytes, bits: int = 1024) -> Tuple[int, int]:
     which pins it with no stock image or disassembler.
     """
     d = nbtcarhu
-    if d[:4] != b"\x7fELF" or d[4] != 1:
-        raise ValueError("not an ELF32 image (expected a NBTCarHU dump)")
-    phoff = struct.unpack("<I", d[28:32])[0]
-    phentsize = struct.unpack("<H", d[42:44])[0]
-    phnum = struct.unpack("<H", d[44:46])[0]
+    if d[:4] != b"\x7fELF":
+        raise ValueError("not an ELF image (expected a NBTCarHU dump)")
+    ei_class = d[4]
+    if ei_class == 1:
+        phoff = struct.unpack("<I", d[28:32])[0]
+        phentsize = struct.unpack("<H", d[42:44])[0]
+        phnum = struct.unpack("<H", d[44:46])[0]
+        ptr_fmt, ptr_size = "<I", 4
+    elif ei_class == 2:
+        phoff = struct.unpack("<Q", d[32:40])[0]
+        phentsize = struct.unpack("<H", d[54:56])[0]
+        phnum = struct.unpack("<H", d[56:58])[0]
+        ptr_fmt, ptr_size = "<Q", 8
+    else:
+        raise ValueError("unsupported ELF class %d" % ei_class)
+
     segs = []
     for i in range(phnum):
         o = phoff + i * phentsize
-        ptype, poff, pvaddr, _ppaddr, pfilesz = struct.unpack("<5I", d[o:o + 20])
+        if ei_class == 1:
+            ptype, poff, pvaddr, _pp, pfilesz = struct.unpack("<5I", d[o:o + 20])
+        else:
+            ptype = struct.unpack("<I", d[o:o + 4])[0]
+            poff, pvaddr = struct.unpack("<QQ", d[o + 8:o + 24])
+            _pp, pfilesz = struct.unpack("<QQ", d[o + 24:o + 40])
         if ptype == 1:                                  # PT_LOAD
             segs.append((poff, pvaddr, pfilesz))
 
@@ -241,23 +257,21 @@ def find_blobb(nbtcarhu: bytes, bits: int = 1024) -> Tuple[int, int]:
     L = len(d)
     nbytes = bits // 8
 
-    # This build wraps the anchor in a little key struct { ver(u32)=1, e(u32)=3, len_words(u32),
-    # modulus }, and the code references the STRUCT address — so find a code-referenced struct of the
-    # wanted width and take the modulus at +12.
     want_words = bits // 32
     o = 0
     while o + 12 + nbytes <= L:
         ver, e3, lw = struct.unpack("<3I", d[o:o + 12])
-        if ver == 1 and e3 == 3 and lw == want_words:
+        if ver in (0, 1) and e3 == 3 and lw == want_words:
             va = off2va(o)
-            if va is not None and d.find(struct.pack("<I", va)) >= 0:
-                moff = o + 12
-                n = int.from_bytes(d[moff:moff + nbytes], "little")
-                if (n & 1) and n.bit_length() >= bits - 8:
-                    return moff, n
+            if va is not None:
+                ref = struct.pack(ptr_fmt, va)
+                if d.find(ref) >= 0:
+                    moff = o + 12
+                    n = int.from_bytes(d[moff:moff + nbytes], "little")
+                    if (n & 1) and n.bit_length() >= bits - 8:
+                        return moff, n
         o += 4
 
-    # Fallback: a build that stores the modulus unwrapped — find the single code-referenced candidate.
     primes = _small_primes()
     o = 0
     while o + nbytes <= L:
@@ -267,8 +281,10 @@ def find_blobb(nbtcarhu: bytes, bits: int = 1024) -> Tuple[int, int]:
                 n = int.from_bytes(w, "little")
                 if n.bit_length() >= bits - 7 and all(n % p for p in primes):
                     va = off2va(o)
-                    if va is not None and d.find(struct.pack("<I", va)) >= 0:
-                        return o, n
+                    if va is not None:
+                        ref = struct.pack(ptr_fmt, va)
+                        if d.find(ref) >= 0:
+                            return o, n
         o += 4
     raise LookupError("blobB not located by code reference (PIC/GOT? pass an explicit offset)")
 

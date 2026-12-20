@@ -152,3 +152,12 @@ class Uds:
 
     def read_svk(self) -> Svk:
         return decode_svk(self.read_did(DID_SVK))
+
+    def read_dtcs(self) -> tuple[int, list[tuple[str, int]]]:
+        r = _positive(0x19, self.raw(b"\x19\x02\xFF"))
+        data = r[2:]
+        if not data or (len(data) - 1) % 4:
+            raise RuntimeError("incomplete DTC report")
+        return data[0], [
+            (data[i:i + 3].hex().upper(), data[i + 3]) for i in range(1, len(data), 4)
+        ]

@@ -59,7 +59,7 @@ STARTER_PATH = "/fs/sda0/opt/sys/etc/"
 STARTER_NAME = "starter.cfg"
 
 
-def check_ports(host: str, ports: tuple[int, ...] = (22, 23, 8000),
+def check_ports(host: str, ports: tuple[int, ...] = (22, 23, 31, 8000),
                 timeout: float = 2.0) -> dict[int, bool]:
     """Probe whether OPT_DEBUG dev ports are open on the HU."""
     result: dict[int, bool] = {}

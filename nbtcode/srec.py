@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Motorola S-record (SREC) read/write for NBT EVO coding NCD files.
+"""Motorola S-record (SREC) read/write for BMW coding captures.
 
 An NCD stores each coding datagroup's bytes at address ``(datagroup << 8) + offset``. BMW/E-Sys
 export these as **S2** (24-bit address) data records, an S0 header, and an S5 record-count trailer;
@@ -30,17 +30,21 @@ def parse(text: str) -> Tuple[Mem, dict]:
     chunks: List[Chunk] = []
     header = None
     trailer: List[str] = []
-    for line in text.splitlines():
+    for number, line in enumerate(text.splitlines(), 1):
         line = line.strip()
         if len(line) < 4 or line[0] != "S":
             continue
         stype = line[1]
         count = int(line[2:4], 16)
-        body = bytes.fromhex(line[4:4 + count * 2])          # address + data + checksum
+        body = bytes.fromhex(line[4:])
+        if not body or len(body) != count or body[-1] != _checksum(bytes([count]) + body[:-1]):
+            raise ValueError(f"invalid S-record length or checksum at line {number}")
         if stype == "0":
             header = line
         elif stype in _ADDR_WIDTH:
             w = _ADDR_WIDTH[stype]
+            if len(body) <= w:
+                raise ValueError(f"incomplete S-record address at line {number}")
             addr = int.from_bytes(body[:w], "big")
             data = body[w:-1]                                # strip trailing checksum
             for i, b in enumerate(data):
@@ -48,6 +52,8 @@ def parse(text: str) -> Tuple[Mem, dict]:
             chunks.append((addr, len(data), w))
         elif stype in ("5", "6", "7", "8", "9"):             # record-count + end records
             trailer.append(line)
+    if not mem:
+        raise ValueError("no coding data records found")
     return mem, {"header": header, "chunks": chunks, "trailer": trailer}
 
 
@@ -72,7 +78,9 @@ def emit(mem: Mem, meta: dict) -> str:
         addr, length = chunk[0], chunk[1]
         width = chunk[2] if len(chunk) > 2 else 4
         data = bytes(mem.get(addr + i, 0) for i in range(length))
-        lines.append(_data_record(addr, data, width))
+        max_per_record = 255 - width - 1
+        for off in range(0, len(data), max_per_record):
+            lines.append(_data_record(addr + off, data[off:off + max_per_record], width))
     lines.extend(meta.get("trailer") or ["S70500000000FA"])
     return "\n".join(lines) + "\n"
 
@@ -82,13 +90,10 @@ def pages(mem: Mem, datagroups) -> Dict[int, bytes]:
     out: Dict[int, bytes] = {}
     for dg in datagroups:
         base = dg << 8
-        run = bytearray()
-        i = 0
-        while (base + i) in mem:
-            run.append(mem[base + i])
-            i += 1
-        if run:
-            out[dg] = bytes(run)
+        addrs = sorted(a for a in mem if a >> 8 == dg)
+        if addrs:
+            length = addrs[-1] - base + 1
+            out[dg] = bytes(mem.get(base + i, 0) for i in range(length))
     return out
 
 

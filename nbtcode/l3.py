@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import hashlib
 
+BTLD_EVO = 0x00001FFD
+BTLD_NBT = 0x00001275
+
 
 def _wordswap(b: bytes) -> bytes:
     if len(b) % 4:
