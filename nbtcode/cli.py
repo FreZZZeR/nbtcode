@@ -404,15 +404,30 @@ def cmd_fsc_keygen(a) -> int:
 
 
 def cmd_fsc_mint(a) -> int:
+    import os
     from . import fsc as F
     key = json.loads(Path(a.key).read_text())
     n, d = int(key["n_hex"], 16), int(key["d_hex"], 16)
-    tok = F.mint(n, d, int(a.appno, 0), upgrade_idx=a.upgrade_index, vin=(a.vin.encode() if a.vin else None))
+    # Bind the code to the target car's short-VIN (last 7 of the VIN) — the unit checks it,
+    # and a code carrying another car's short-VIN is rejected. Prefer --fscs-id, else derive
+    # it from the consent VIN env. No car identity is baked into the source as a default.
+    short = a.fscs_id or (os.environ.get("NBTEVO_OWN_VIN") or os.environ.get("NBT_OWN_VIN") or "")[-7:]
+    body_kw = {"upgrade_idx": a.upgrade_index, "vin": (a.vin.encode() if a.vin else None)}
+    if short:
+        if len(short) != 7:
+            print("ERROR: short-VIN must be 7 chars (the last 7 of the VIN), got %r" % short, file=sys.stderr)
+            return 2
+        body_kw["fscs_id"] = short.encode()
+    else:
+        print("warning: no short-VIN (set NBTEVO_OWN_VIN or pass --fscs-id) — minting a generic code; "
+              "the unit may reject one not bound to its VIN", file=sys.stderr)
+    tok = F.mint(n, d, int(a.appno, 0), **body_kw)
     if not F.verify(tok, n)[0]:
         print("ERROR: minted FSC failed self-verify", file=sys.stderr)
         return 1
     Path(a.out).write_bytes(tok)
-    print("minted AppNo %s (%d B) -> %s; self-verify OK" % (a.appno, len(tok), a.out))
+    print("minted AppNo %s (%d B, short-VIN %s) -> %s; self-verify OK"
+          % (a.appno, len(tok), short or "generic", a.out))
     return 0
 
 
@@ -1079,6 +1094,7 @@ def build_parser() -> argparse.ArgumentParser:
     g = fs.add_parser("mint", help="mint an FSC signed by your own key")
     g.add_argument("--key", required=True); g.add_argument("--appno", required=True, help="e.g. 0x0143 (CarPlay)")
     g.add_argument("--vin", help="9-char VIN field (omit for VIN-generic)")
+    g.add_argument("--fscs-id", help="7-char short-VIN to bind the code to (default: last 7 of NBTEVO_OWN_VIN)")
     g.add_argument("--upgrade-index", type=int, default=1); g.add_argument("-o", "--out", required=True)
     g.set_defaults(fn=cmd_fsc_mint)
     g = fs.add_parser("verify", help="check an FSC would be accepted under a modulus")

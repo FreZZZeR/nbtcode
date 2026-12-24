@@ -8,7 +8,7 @@
 # Tune by editing GUARD_RE. Shared verbatim across nbtcode / nbtevo-diag / nbtevo-id6-apps.
 
 # Extended-regex (ERE) of tokens that must never reach a commit or a push.
-GUARD_RE='WBA8F71090K465354|ititov|@ourgapps\.com|/Users/[A-Za-z]'
+GUARD_RE='WBA8F71090K465354|K465354|ititov|@ourgapps\.com|/Users/[A-Za-z]'
 
 # Work email domain that must not author commits in these repos.
 WORK_EMAIL_RE='@ourgapps\.com'

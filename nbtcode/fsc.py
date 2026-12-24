@@ -41,7 +41,7 @@ APPNOS = {0x0143: "CarPlay", 0x00A0: "Navi Pro ECE", 0x0120: "Map Europe", 0x009
 
 def build_body(appno: int, upgrade_idx: int = 1, supplier_id: bytes = b"       1",
                requester_type: bytes = b"       1", counter: int = 0x0001,
-               fscs_id: bytes = b"C329361", vin=None, date: bytes = b"201608242124") -> bytes:
+               fscs_id: bytes = b"0000000", vin=None, date: bytes = b"201608242124") -> bytes:
     b = bytearray(b"\x01\x01")
     b += struct.pack(">H", appno)
     b += struct.pack(">H", upgrade_idx)
