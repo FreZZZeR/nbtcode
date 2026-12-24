@@ -31,8 +31,8 @@ def plan(remote: str, mount: str, tmp: str, nbytes: int, *, backup: bool = True,
          mode: Optional[str] = "755", restart: Optional[str] = None) -> List[str]:
     """The ordered steps of a safe, reversible file swap (pure — drives the dry-run and the tests).
 
-    Order matters: remount rw → back up the *old* file → upload to a same-partition temp → atomic
-    rename-over (new inode) → perms → remount ro → restart. ``tmp`` is on the same partition as
+    Order matters: remount rw → back up the *old* file → upload to a same-partition temp → verify
+    the uploaded bytes → set temp permissions → atomic rename-over → remount ro → restart. ``tmp`` is on the same partition as
     ``remote`` so the ``mv`` is an atomic same-filesystem rename.
     """
     r, t, m = shlex.quote(remote), shlex.quote(tmp), shlex.quote(mount)
@@ -40,10 +40,10 @@ def plan(remote: str, mount: str, tmp: str, nbytes: int, *, backup: bool = True,
     if backup:
         steps.append("[ -f %s.orig ] || [ ! -f %s ] || cp %s %s.orig" % (r, r, r, r))   # keep FIRST backup; skip if new
     steps.append("upload %s (%d bytes)" % (tmp, nbytes))
-    steps.append("verify %s is %d bytes, else abort" % (tmp, nbytes))  # catch a silent/truncated upload
-    steps.append("mv %s %s" % (t, r))                                  # rename-over → new inode
+    steps.append("read back %s and compare all %d bytes, else abort" % (tmp, nbytes))
     if mode:
-        steps.append("chmod %s %s" % (shlex.quote(mode), r))
+        steps.append("chmod %s %s" % (shlex.quote(mode), t))
+    steps.append("mv %s %s" % (t, r))                                  # rename-over → new inode
     steps.append("mount -ur %s" % m)
     if restart:
         steps.append("restart: %s" % restart)
@@ -102,6 +102,19 @@ def _run_ok(cli, cmd: str, log: Callable) -> None:
         raise RuntimeError("remote command failed (rc=%d): %s :: %s" % (rc, cmd, (e or o).strip()[:200]))
 
 
+def _set_mode(cli, mode: str, path: str, log: Callable) -> None:
+    """Set mode before rename, using QNX's absolute chmod path if PATH omits it."""
+    for executable in ("chmod", "/opt/os/bin/chmod"):
+        cmd = "%s %s %s" % (executable, shlex.quote(mode), shlex.quote(path))
+        rc, out, err = run(cli, cmd)
+        log("  $ %s%s" % (cmd, "" if rc == 0 else "   -> rc=%d %s" % (rc, (err or out).strip()[:120])))
+        if rc == 0:
+            return
+        if rc not in (126, 127):
+            raise RuntimeError("remote command failed (rc=%d): %s :: %s" % (rc, cmd, (err or out).strip()[:200]))
+    raise RuntimeError("chmod unavailable in PATH and at /opt/os/bin/chmod — staged file NOT installed")
+
+
 def put(cli, data: bytes, remote_tmp: str) -> None:
     """Upload bytes via ``cat > tmp`` over an exec channel (no SFTP needed on old sshd)."""
     _in, out, err = cli.exec_command("cat > %s" % shlex.quote(remote_tmp))
@@ -141,30 +154,36 @@ def install(host: str, data: bytes, remote: str, *, mount: str = "/fs/sda0",
     """
     tmp = remote + ".new"
     cli = connect(host, **conn)
+    mounted_rw = False
+    replaced = False
     try:
         # size sanity: a replacement should be non-empty
         if not data:
             raise ValueError("refusing to install an empty file")
         _run_ok(cli, "mount -uw %s" % shlex.quote(mount), log)
+        mounted_rw = True
         if backup:
             # keep the FIRST backup; skip gracefully if the target doesn't exist yet (installing a new file)
             _run_ok(cli, "[ -f %s.orig ] || [ ! -f %s ] || cp %s %s.orig"
                     % (shlex.quote(remote), shlex.quote(remote), shlex.quote(remote), shlex.quote(remote)), log)
         log("  .. upload %s (%d bytes)" % (tmp, len(data)))
         put(cli, data, tmp)
-        # verify the upload landed intact BEFORE the rename-over — a silent truncation would brick the unit
-        rc, o, _e = run(cli, "wc -c < %s" % shlex.quote(tmp))
-        parts = o.split()
-        got = int(parts[0]) if (rc == 0 and parts and parts[0].isdigit()) else None
-        if got != len(data):
-            run(cli, "rm -f %s" % shlex.quote(tmp))
-            run(cli, "mount -ur %s" % shlex.quote(mount))
-            raise RuntimeError("upload size mismatch (sent %d, on-unit %s) — ABORTED, %s NOT replaced"
-                               % (len(data), got, remote))
-        log("  .. verified %d bytes on the unit" % got)
-        _run_ok(cli, "mv %s %s" % (shlex.quote(tmp), shlex.quote(remote)), log)
+        # QNX builds may not ship `wc`. Read back through the same SSH transport
+        # and compare the entire payload before replacing the live file.
+        try:
+            uploaded = get(cli, tmp)
+        except Exception as exc:
+            raise RuntimeError("upload read-back failed — ABORTED, %s NOT replaced" % remote) from exc
+        if uploaded != data:
+            raise RuntimeError("upload content mismatch (sent %d bytes, read back %d) — ABORTED, %s NOT replaced"
+                               % (len(data), len(uploaded), remote))
+        log("  .. verified %d bytes byte-for-byte on the unit" % len(uploaded))
+        # Set the staged file's mode before rename-over. If chmod is absent on
+        # the unit, abort while the known-good live file is still in place.
         if mode:
-            _run_ok(cli, "chmod %s %s" % (shlex.quote(mode), shlex.quote(remote)), log)
+            _set_mode(cli, mode, tmp, log)
+        _run_ok(cli, "mv %s %s" % (shlex.quote(tmp), shlex.quote(remote)), log)
+        replaced = True
         # best-effort remount ro (not fatal)
         rc, _o, _e = run(cli, "mount -ur %s" % shlex.quote(mount))
         log("  $ mount -ur %s%s" % (mount, "" if rc == 0 else "   -> rc=%d (left rw)" % rc))
@@ -173,6 +192,17 @@ def install(host: str, data: bytes, remote: str, *, mount: str = "/fs/sda0",
             log("  $ %s%s" % (restart, "" if rc == 0 else "   -> rc=%d %s" % (rc, e.strip()[:120])))
         log("  *** installed %s (backup: %s.orig). Watch the HMI come up. ***" % (remote, remote))
         return True
+    except Exception:
+        if mounted_rw:
+            commands = ([] if replaced else ["rm -f %s" % shlex.quote(tmp)])
+            commands.append("mount -ur %s" % shlex.quote(mount))
+            for command in commands:
+                try:
+                    rc, _o, e = run(cli, command)
+                    log("  $ %s%s" % (command, "" if rc == 0 else "   -> rc=%d %s" % (rc, e.strip()[:120])))
+                except Exception as cleanup_error:
+                    log("  $ %s   -> cleanup failed: %s" % (command, cleanup_error))
+        raise
     finally:
         cli.close()
 
