@@ -549,7 +549,7 @@ def cmd_fsc_apply(a) -> int:
         return 2
     if not a.commit:
         print("-- DRY RUN -- would send (no bytes written); needs the installed anchor to be YOUR key:")
-        print("  10 03 ; 27 01 -> seed ; 27 02 <L3 key>")
+        print("  10 03 ; 10 41 ; 27 01 -> seed ; 27 02 <L3 key>")
         for app, t in toks.items():
             print("  31 01 %04X %02X <SWID %s + %s FSC %dB>   store %s"
                   % (F.SWT_RID, store_rco, F.swid_of(t).hex(), "base32" if a.base32 else "raw", len(t), app))
@@ -563,9 +563,10 @@ def cmd_fsc_apply(a) -> int:
     with Hsfz(a.host) as h:
         u = Uds(h, a.target)
         consent.assert_owned(u.read_vin())
-        u.session(0x03)
-        seed = u.request_seed(0x01, 0x00000000)
-        u.send_key(0x02, l3.sign_seed(seed, l3_key, user_id=0x00000000))
+        u.session(SESSION_EXTENDED)
+        u.session(SESSION_CODING)                        # L3 SecurityAccess is granted in the coding session, not extended
+        seed = u.request_seed(SA_SEED_LEVEL, 0x00000000)
+        u.send_key(SA_KEY_LEVEL, l3.sign_seed(seed, l3_key, user_id=0x00000000))
         print("SecurityAccess unlocked")
         for app, t in toks.items():
             try:
@@ -700,7 +701,7 @@ def cmd_fsc_disable(a) -> int:
     appnos = [int(x, 0) for x in a.appno]
     if not a.commit:
         print("-- DRY RUN -- would send (no bytes written):")
-        print("  10 03 ; 27 01 -> seed ; 27 02 <L3 key>")
+        print("  10 03 ; 10 41 ; 27 01 -> seed ; 27 02 <L3 key>")
         for app in appnos:
             print("  31 01 %04X %02X %s   disable 0x%04X"
                   % (F.SWT_RID, F.RCO_CANCEL, F.swid(app, a.upgrade_index).hex(), app))
@@ -714,9 +715,10 @@ def cmd_fsc_disable(a) -> int:
     with Hsfz(a.host) as h:
         u = Uds(h, a.target)
         consent.assert_owned(u.read_vin())
-        u.session(0x03)
-        seed = u.request_seed(0x01, 0x00000000)
-        u.send_key(0x02, l3.sign_seed(seed, l3_key, user_id=0x00000000))
+        u.session(SESSION_EXTENDED)
+        u.session(SESSION_CODING)                        # L3 SecurityAccess is granted in the coding session, not extended
+        seed = u.request_seed(SA_SEED_LEVEL, 0x00000000)
+        u.send_key(SA_KEY_LEVEL, l3.sign_seed(seed, l3_key, user_id=0x00000000))
         print("SecurityAccess unlocked")
         for app in appnos:
             try:
