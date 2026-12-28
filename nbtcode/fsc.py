@@ -26,6 +26,7 @@ import math
 import secrets
 import struct
 from collections import Counter
+from datetime import datetime, timezone
 from math import gcd
 from typing import List, Tuple
 
@@ -39,9 +40,22 @@ APPNOS = {0x0143: "CarPlay", 0x00A0: "Navi Pro ECE", 0x0120: "Map Europe", 0x009
 
 # ---- the 60-byte signed body (byte-exact to the EVO FSC layout) ----
 
+def validate_date(value: bytes) -> bytes:
+    """Require a calendar-valid UTC minute in the fixed-width FSC format."""
+    if len(value) != 12 or not value.isdigit():
+        raise ValueError("expected 12 ASCII digits (YYYYMMDDHHMM)")
+    try:
+        datetime.strptime(value.decode("ascii"), "%Y%m%d%H%M")
+    except ValueError:
+        raise ValueError("invalid UTC date or time (YYYYMMDDHHMM)") from None
+    return value
+
+
 def build_body(appno: int, upgrade_idx: int = 1, supplier_id: bytes = b"       1",
                requester_type: bytes = b"       1", counter: int = 0x0001,
-               fscs_id: bytes = b"0000000", vin=None, date: bytes = b"201608242124") -> bytes:
+               fscs_id: bytes = b"0000000", vin=None, date: bytes | None = None) -> bytes:
+    if date is None:
+        date = datetime.now(timezone.utc).strftime("%Y%m%d%H%M").encode("ascii")
     b = bytearray(b"\x01\x01")
     b += struct.pack(">H", appno)
     b += struct.pack(">H", upgrade_idx)
@@ -54,8 +68,7 @@ def build_body(appno: int, upgrade_idx: int = 1, supplier_id: bytes = b"       1
     b += fscs_id + b"\x01"                               # VIN-type 1 => a 9-byte VIN follows
     b += (b"\x00" * 9) if vin is None else (vin if isinstance(vin, bytes) else vin.encode())
     b += b"\x04\x02"                                     # date tag/len
-    assert len(date) == 12
-    b += date + b"Z\x00\x00"
+    b += validate_date(date) + b"Z\x00\x00"
     assert len(b) == BODY_LEN, "body len %d" % len(b)
     return bytes(b)
 

@@ -406,13 +406,19 @@ def cmd_fsc_keygen(a) -> int:
 def cmd_fsc_mint(a) -> int:
     import os
     from . import fsc as F
+    try:
+        date_bytes = F.validate_date(a.date.encode("utf-8")) if a.date is not None else None
+    except ValueError as exc:
+        print(f"ERROR: --date {exc}", file=sys.stderr)
+        return 2
     key = json.loads(Path(a.key).read_text())
     n, d = int(key["n_hex"], 16), int(key["d_hex"], 16)
     # Bind the code to the target car's short-VIN (last 7 of the VIN) — the unit checks it,
     # and a code carrying another car's short-VIN is rejected. Prefer --fscs-id, else derive
     # it from the consent VIN env. No car identity is baked into the source as a default.
     short = a.fscs_id or (os.environ.get("NBTEVO_OWN_VIN") or os.environ.get("NBT_OWN_VIN") or "")[-7:]
-    body_kw = {"upgrade_idx": a.upgrade_index, "vin": (a.vin.encode() if a.vin else None)}
+    body_kw = {"upgrade_idx": a.upgrade_index, "vin": a.vin.encode() if a.vin else None,
+               "date": date_bytes}
     if short:
         if len(short) != 7:
             print("ERROR: short-VIN must be 7 chars (the last 7 of the VIN), got %r" % short, file=sys.stderr)
@@ -1096,6 +1102,7 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--vin", help="9-char VIN field (omit for VIN-generic)")
     g.add_argument("--fscs-id", help="7-char short-VIN to bind the code to (default: last 7 of NBTEVO_OWN_VIN)")
     g.add_argument("--upgrade-index", type=int, default=1); g.add_argument("-o", "--out", required=True)
+    g.add_argument("--date", help="UTC timestamp in YYYYMMDDHHMM format (default: current UTC time)")
     g.set_defaults(fn=cmd_fsc_mint)
     g = fs.add_parser("verify", help="check an FSC would be accepted under a modulus")
     g.add_argument("--fsc", required=True); g.add_argument("--key"); g.add_argument("--blobb")
