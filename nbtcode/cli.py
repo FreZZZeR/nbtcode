@@ -684,23 +684,25 @@ def cmd_fsc_read(a) -> int:
                     return 2
                 session_changed = True
             for app in appnos:
+                name = F.label(app)
+                tail = ("   " + name) if name else ""
                 try:
                     r = u.routine(0x01, F.SWT_RID, read_option + F.swid(app, a.upgrade_index))
                     if len(r) < 6 or not r.startswith(read_response):
                         raise ValueError("invalid GetFSC response header or missing RoutineStatus")
                     status = r[5]
                     if status == 0xF6:
-                        print("  0x%04X  not present / GetFSC RoutineStatus 0xF6 (FSC_NOT_EXISTENT)" % app)
+                        print("  0x%04X  not present / GetFSC RoutineStatus 0xF6 (FSC_NOT_EXISTENT)%s" % (app, tail))
                         continue
                     if status:
                         raise ValueError("GetFSC RoutineStatus 0x%02X" % status)
                     if len(r) == 6:
                         raise ValueError("GetFSC returned no FSC data")
-                    print("  0x%04X  present      %s" % (app, r[4:].hex()))
+                    print("  0x%04X  present      %s%s" % (app, r[4:].hex(), tail))
                 except (UdsError, ValueError) as e:
-                    print("  0x%04X  read failed (FSC status unknown) / %s" % (app, e))
+                    print("  0x%04X  read failed (FSC status unknown) / %s%s" % (app, e, tail))
                 except RuntimeError:
-                    print("  0x%04X  read failed (FSC status unknown) / invalid GetFSC response" % app)
+                    print("  0x%04X  read failed (FSC status unknown) / invalid GetFSC response%s" % (app, tail))
         finally:
             if session_changed:
                 try:

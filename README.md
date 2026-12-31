@@ -34,17 +34,23 @@ a real unit — see [docs/scope.md](https://github.com/FreZZZeR/nbtcode/blob/mai
   `build-catalog` decrypts your own `.caf` → a full coordinate skeleton (1469 for CAFD `00001EF6`;
   A4A/CarPlay verified), names being a community overlay. (`recover-key`/`build-catalog` need the `crypto`
   extra + `openssl`.)
-- **FSC activations, owner-CA (`fsc …`) — crypto proven offline; on-car path not yet on a live unit.**
+- **FSC activations, owner-CA (`fsc …`) — offline crypto proven; the owner-CA swap is now car-proven.**
   `keygen`/`mint`/`verify`/`whosigned`/`fingerprint`/`from-log`/`find-blobb`/`patch-blobb` are proven
-  against real anchors and FSCs offline. The on-car `apply`/`read`/`disable` (SwtRoutine `0x0F1F`; store
-  `0x07` = SWID + raw FSC, read `0x0B`, disable `0x0A`) is derived from BMW's F020 ODX — **not yet
-  validated on a live unit**; dry-run by default, VIN-gated.
+  offline against real anchors and FSCs. The full path — swap the anchor to your key (`patch-blobb` +
+  `fw install`), mint under it, store the FSC — has now run on a **real NBT EVO** whose CarPlay was "not
+  for sale" on its factory anchor: the head took the minted code and CarPlay returned. Two lessons from
+  it: the car-proven store used **E-Sys**, and the head **checks the car's short-VIN** in the FSC body (a
+  code minted for another car is rejected). nbtcode's own `apply`/`disable` (SwtRoutine `0x0F1F`; store
+  `0x07` = SWID + raw FSC, read `0x0B`, disable `0x0A`) now enter the coding session so L3 unlocks; still
+  dry-run by default, VIN-gated. `read` needs no SecurityAccess.
 - **Root / OPT_DEBUG (`root …`) — implemented, not yet on a live unit.** Enables the dev SSH interface by
   a diagnostic SWDL flash (`swdl.py`): version-matched `starter.cfg`, dry-run, revertible.
-- **Firmware install (`fw …`, optional `[ssh]` extra) — choreography validated on a live QNX 6.5
-  emulator.** A safe file swap over the dev SSH shell (backup → upload → **size-verify** → rename-over →
-  restart). The command sequence runs on real QNX; the SSH file transport itself is **not yet validated on
-  a real unit**. See [docs/testing.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/testing.md).
+- **Firmware install (`fw …`, optional `[ssh]` extra) — exercised against a real QNX 6.5 head.**
+  A safe file swap over the dev SSH shell (backup → upload → **byte-exact read-back** → set mode →
+  rename-over → restart). Real heads ship no `wc` and keep `chmod` at `/opt/os/bin`, so the verify reads
+  the whole file back and the mode is set before the rename (0.8.4) — on any mismatch it aborts with the
+  live binary untouched. Rehearse the full replace in the emulator first.
+  See [docs/testing.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/testing.md).
 - **Head restart (`reset`).** The VIN-gated command sends ECUReset `11 01`, reports the `51 01`
   acknowledgement, and checks whether the same diagnostic endpoint answers again with the expected VIN.
 
@@ -131,9 +137,9 @@ nbtcode fsc keygen -o owner.json --blobb owner_blobB.bin           # your e=3 an
 nbtcode fsc find-blobb NBTCarHU                                    # locate the installed anchor + fingerprint
 nbtcode fsc whosigned --fsc a.fsc --fsc b.fsc --recover           # whose anchor is on a used unit?
 nbtcode fsc patch-blobb NBTCarHU --key owner.json --backup stock_blobB.bin -o NBTCarHU.patched
-nbtcode fsc mint --key owner.json --appno 0x0143 -o carplay.fsc   # CarPlay (VIN-generic)
-nbtcode fsc apply --fsc-dir ./fscs                                # dry-run; add --host/--l3-key/--commit to write
-nbtcode fsc read  --host 169.254.199.99 --appno 0x0143            # read current FSC status (safe, no SecurityAccess)
+nbtcode fsc mint --key owner.json --appno 0x0143 -o carplay.fsc   # binds short-VIN from $NBTEVO_OWN_VIN (or --fscs-id)
+nbtcode fsc apply --fsc-dir ./fscs                                # dry-run; add --host/--l3-key/--commit to store
+nbtcode fsc read  --host 169.254.199.99 --appno 0x0143            # status (safe, no SecurityAccess); labels known features
 nbtcode fsc disable --host 169.254.199.99 --appno 0x0143          # dry-run; add --l3-key/--commit to disable one
 ```
 
@@ -144,6 +150,30 @@ install itself over SSH — `nbtcode fw install` (optional `[ssh]` extra): backu
 inode, dry-run by default (`fw pull` fetches the live binary to patch, `fw revert` restores it).
 That step needs a root shell on the unit — see **[docs/root-access.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/root-access.md)** for how
 root/SSH is enabled (OPT_DEBUG), why it's an ENET flash and not itself an SSH operation, and its risks.
+
+### Which features are FSC-gated
+
+`fsc read` labels the ones nbtcode knows; any other appno prints as the bare number (it never guesses):
+
+| appno | feature | | appno | feature |
+|---|---|---|---|---|
+| `0x0143` | CarPlay | | `0x00E5` | M Laptimer |
+| `0x00A0` | Navi Pro | | `0x009C` | A4A / BMW Apps |
+| `0x0120` | Map Europe (ID5) | | `0x009E` / `0x009F` | iSpeech / TTS |
+| `0x00F0` / `0x00F1` | Navi / Map (ID4) | | `0x016E` / `0x016F` | Speech NLU / TTS |
+| `0x006F` | Sat tuner | | | |
+
+Two things that trip people up:
+
+- **An FSC is bound twice** — to the **unit** (your anchor) *and* to the **car** (its short-VIN, the last 7
+  of the VIN, carried in the FSC body). A code minted for another car is rejected. `mint` reads the short-VIN
+  from `$NBTEVO_OWN_VIN` (or `--fscs-id`) — set it to the **target** car's VIN.
+- **Android Auto has no FSC.** It is software (the `nbt-aad` daemon over root SSH), not a licensed feature —
+  there is no appno for it. Only the factory features above are FSC-gated.
+
+The anchor swap is a **one-time** firmware step. A swap invalidates the old anchor's codes, so re-mint every
+feature you still want and `apply` them; adding more later is just `mint` + `apply`, no reflash. Power-cycle
+the head after `apply` so it re-reads the new FSC.
 
 ## Custom startup animation
 

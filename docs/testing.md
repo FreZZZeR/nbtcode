@@ -104,6 +104,7 @@ for the two-plane model.
   [dev-stand.md](dev-stand.md).
 - An IDEmu console **bridge** forwards a shell but does **not** pipe exec stdin (confirmed: `cat`-over-exec
   writes 0 bytes), so it can't exercise `nbtcode fw`'s file transfer — only its choreography
-  (remount / backup / rename-over / chmod on real QNX, via `fw --modern`). `fw install` verifies the
-  on-unit byte-count and aborts on mismatch, so that limitation — or a dropped transfer — can't install an
-  empty file.
+  (remount / backup / rename-over / chmod on real QNX, via `fw --modern`). `fw install` reads the uploaded
+  file back and compares **every byte**, aborting on mismatch, so that limitation — or a dropped transfer —
+  can't install a truncated file. (Real heads ship no `wc` and keep `chmod` at `/opt/os/bin`; both are
+  handled since 0.8.4 — the earlier `wc`-based size check failed on a real unit.)

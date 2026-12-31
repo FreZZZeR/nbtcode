@@ -8,7 +8,7 @@ from unittest.mock import Mock, call
 
 import pytest
 
-from nbtcode import cli, hsfz
+from nbtcode import cli, fsc, hsfz
 
 
 ARGS = ["fsc", "read", "--host", "nbt.invalid", "--appno", "0x0143"]
@@ -149,3 +149,20 @@ def test_fsc_trace_refuses_to_overwrite_existing_file(monkeypatch, tmp_path, cap
     assert "cannot create FSC trace" in capsys.readouterr().err
     assert path.read_text() == "existing trace\n"
     connect.assert_not_called()
+
+
+def test_fsc_label_names_known_features_only():
+    assert fsc.label(0x0143) == "CarPlay"
+    assert fsc.label(0x009C) == "A4A / BMW Apps"
+    assert fsc.label(0x0111) == ""          # unknown appno -> no guessed name
+
+
+def test_fsc_read_labels_known_features(transport, capsys):
+    transport.request.side_effect = [bytes.fromhex(pdu) for pdu in
+                                     ("50 03", "50 42", "71 01 0F 1F 0B 00 AB", "71 01 0F 1F 0B F6", "50 01")]
+
+    assert cli.main(["fsc", "read", "--host", "nbt.invalid", "--appno", "0x0143", "--appno", "0x0111"]) == 0
+
+    out, _ = capsys.readouterr()
+    assert "0x0143  present      0b00ab   CarPlay" in out                               # known -> labelled
+    assert "0x0111  not present / GetFSC RoutineStatus 0xF6 (FSC_NOT_EXISTENT)" in out  # unknown -> bare, no name

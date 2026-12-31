@@ -35,17 +35,23 @@ original** (Intel x86, iDrive 3/4) новее и меньше проверен �
   dry-run**, с воротами по VIN. `recover-key` восстанавливает ваш ключ NCD/L3 из вашей же PSdZData (точно);
   `build-catalog` расшифровывает ваш `.caf` → полный скелет координат (1469 для CAFD `00001EF6`;
   A4A/CarPlay подтверждены), имена — слой сообщества. (`recover-key`/`build-catalog` — extra `crypto` + `openssl`.)
-- **FSC-активации, owner-CA (`fsc …`) — крипта доказана офлайн; on-car путь ещё не на живом юните.**
+- **FSC-активации, owner-CA (`fsc …`) — крипта доказана офлайн; своп owner-CA подтверждён на машине.**
   `keygen`/`mint`/`verify`/`whosigned`/`fingerprint`/`from-log`/`find-blobb`/`patch-blobb` доказаны на
-  реальных якорях и FSC офлайн. On-car `apply`/`read`/`disable` (SwtRoutine `0x0F1F`; store `0x07` = SWID +
-  сырой FSC, read `0x0B`, disable `0x0A`) выведен из ODX BMW F020 — **ещё не проверен на живом юните**;
-  dry-run по умолчанию, ворота по VIN.
+  реальных якорях и FSC офлайн. Полный путь — сменить якорь на свой (`patch-blobb` + `fw install`),
+  сминтить под него, записать FSC — **выполнен на реальной NBT EVO**, где CarPlay на заводском якоре «не
+  продавался»: голова приняла сминтенный код и CarPlay вернулся. Два урока: подтверждённая на машине
+  запись сделана через **E-Sys**, и голова **проверяет short-VIN машины** в теле FSC (код, сминтенный для
+  другой машины, отвергается). Собственные `apply`/`disable` (SwtRoutine `0x0F1F`; store `0x07` = SWID +
+  сырой FSC, read `0x0B`, disable `0x0A`) теперь входят в coding-сессию, чтобы открылся L3; по-прежнему
+  dry-run по умолчанию, ворота по VIN. `read` не требует SecurityAccess.
 - **Root / OPT_DEBUG (`root …`) — реализован, ещё не на живом юните.** Поднимает dev-SSH диагностическим
   SWDL-флешем (`swdl.py`): version-matched `starter.cfg`, dry-run, обратимо.
-- **Установка прошивки (`fw …`, опциональный extra `[ssh]`) — хореография проверена на живом эмуляторе
-  QNX 6.5.** Безопасная замена файла по dev-SSH (бэкап → upload → **сверка размера** → rename-over →
-  рестарт). Последовательность команд идёт на живом QNX; сам SSH-транспорт **ещё не проверен на реальной
-  машине**. См. [docs/testing.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/testing.ru.md).
+- **Установка прошивки (`fw …`, опциональный extra `[ssh]`) — отработана на реальной голове QNX 6.5.**
+  Безопасная замена файла по dev-SSH (бэкап → upload → **побайтовая обратная сверка** → выставить режим →
+  rename-over → рестарт). На реальных головах нет `wc`, а `chmod` лежит в `/opt/os/bin`, поэтому сверка
+  читает файл обратно целиком, а режим ставится до rename (0.8.4) — при любом несовпадении команда
+  прерывается, не тронув живой бинарь. Полную замену сперва отрепетируйте в эмуляторе.
+  См. [docs/testing.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/testing.ru.md).
 
 ## Установка
 
@@ -129,9 +135,9 @@ nbtcode fsc keygen -o owner.json --blobb owner_blobB.bin           # ваш як
 nbtcode fsc find-blobb NBTCarHU                                    # найти установленный якорь + отпечаток
 nbtcode fsc whosigned --fsc a.fsc --fsc b.fsc --recover           # чей якорь на б/у устройстве?
 nbtcode fsc patch-blobb NBTCarHU --key owner.json --backup stock_blobB.bin -o NBTCarHU.patched
-nbtcode fsc mint --key owner.json --appno 0x0143 -o carplay.fsc   # CarPlay (VIN-generic)
+nbtcode fsc mint --key owner.json --appno 0x0143 -o carplay.fsc   # берёт short-VIN из $NBTEVO_OWN_VIN (или --fscs-id)
 nbtcode fsc apply --fsc-dir ./fscs                                # dry-run; добавьте --host/--l3-key/--commit для записи
-nbtcode fsc read  --host 169.254.199.99 --appno 0x0143            # прочитать текущий статус FSC (безопасно, без SecurityAccess)
+nbtcode fsc read  --host 169.254.199.99 --appno 0x0143            # статус (безопасно, без SecurityAccess); подписывает известные фичи
 nbtcode fsc disable --host 169.254.199.99 --appno 0x0143          # dry-run; добавьте --l3-key/--commit чтобы отключить
 ```
 
@@ -142,6 +148,30 @@ nbtcode fsc disable --host 169.254.199.99 --appno 0x0143          # dry-run; д�
 inode, dry-run по умолчанию (`fw pull` снимет живой бинарь для патча, `fw revert` вернёт стоковый).
 Этот шаг требует root-шелла на устройстве — см. **[docs/root-access.md](https://github.com/FreZZZeR/nbtcode/blob/main/docs/root-access.ru.md)**: как
 включается root/SSH (OPT_DEBUG), почему это ENET-флеш, а не SSH-операция сама по себе, и его риски.
+
+### Какие фичи лицензируются по FSC
+
+`fsc read` подписывает те, что nbtcode знает; любой другой appno печатается голым номером (имена не выдумываем):
+
+| appno | фича | | appno | фича |
+|---|---|---|---|---|
+| `0x0143` | CarPlay | | `0x00E5` | M Laptimer |
+| `0x00A0` | Navi Pro | | `0x009C` | A4A / BMW Apps |
+| `0x0120` | Карта Европы (ID5) | | `0x009E` / `0x009F` | iSpeech / TTS |
+| `0x00F0` / `0x00F1` | Навигация / Карта (ID4) | | `0x016E` / `0x016F` | Speech NLU / TTS |
+| `0x006F` | Спутниковый тюнер | | | |
+
+Два места, где легко ошибиться:
+
+- **FSC привязан дважды** — к **юниту** (ваш якорь) *и* к **машине** (её short-VIN, последние 7 символов
+  VIN, в теле FSC). Код, сминтенный для другой машины, отвергается. `mint` берёт short-VIN из
+  `$NBTEVO_OWN_VIN` (или `--fscs-id`) — ставьте VIN **целевой** машины.
+- **У Android Auto нет FSC.** Это софт (демон `nbt-aad` по root-SSH), а не лицензируемая фича — appno под
+  него не существует. По FSC лицензируются только заводские фичи выше.
+
+Своп якоря — **одноразовый** шаг прошивки. Своп обнуляет коды старого якоря, поэтому заново сминтите каждую
+нужную фичу и `apply` их; добавить ещё позже — это просто `mint` + `apply`, без повторного флеша. После
+`apply` сделайте power-cycle головы, чтобы она перечитала новый FSC.
 
 ## Кастомная заставка запуска
 

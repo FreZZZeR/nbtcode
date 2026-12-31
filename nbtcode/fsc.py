@@ -33,8 +33,28 @@ MD5_DIGESTINFO = bytes.fromhex("3020300c06082a864886f70d020505000410")
 BODY_LEN = 60
 SIG_LEN = 128
 
-# the application numbers this tooling was built around
-APPNOS = {0x0143: "CarPlay", 0x00A0: "Navi Pro ECE", 0x0120: "Map Europe", 0x009C: "A4A / BMW Apps"}
+# FSC application numbers, named from the HUTOOL generator's own feature list. An appno we can't
+# name from that list prints as the bare number — we never guess a name. NB: Android Auto has NO
+# FSC (it is software, not an activation); only these factory features are license-gated.
+APPNOS = {
+    0x006F: "Sat tuner",
+    0x009C: "A4A / BMW Apps",
+    0x009E: "iSpeech",
+    0x009F: "TTS",
+    0x00A0: "Navi Pro ECE",
+    0x00E5: "M Laptimer",
+    0x00F0: "Navi EVO ID4",
+    0x00F1: "Map Europe (ID4)",
+    0x0120: "Map Europe (ID5)",
+    0x0143: "CarPlay",
+    0x016E: "Speech NLU",
+    0x016F: "Speech TTS",
+}
+
+
+def label(appno: int) -> str:
+    """The feature name for a known FSC application number, else '' (never a guess)."""
+    return APPNOS.get(appno, "")
 
 
 # ---- the 60-byte signed body (byte-exact to the EVO FSC layout) ----
